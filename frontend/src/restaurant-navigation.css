@@ -1,0 +1,13 @@
+/* Scoped shared restaurant navigation; does not affect the admin. */
+.ramyas-brand-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding: 12px clamp(14px, 4vw, 48px);
+  background: #164d32; color: #fff;
+}
+.ramyas-brand-nav a { text-decoration: none; color: inherit; }
+.ramyas-brand-nav .ramyas-brand-name { color: #f4cc45; font-weight: 800; font-size: 1.15rem; }
+.ramyas-brand-links { display: flex; gap: 6px; flex-wrap: wrap; }
+.ramyas-brand-links a { padding: 9px 13px; border-radius: 7px; font-weight: 600; }
+.ramyas-brand-links a[aria-current="page"] { background: #f4cc45; color: #164d32; }
+.ramyas-brand-nav a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ramyas-route-loading { padding: 24px; text-align: center; }

@@ -5,12 +5,18 @@ import {
   useState,
 } from "react";
 
-const MENU_ENDPOINT = "/api/menu/public/amirtham/";
+const MENU_ENDPOINTS = {
+  amirtham: "/api/menu/public/amirtham/",
+  meridian: "/api/menu/public/meridian/",
+};
 
 const REFRESH_INTERVAL = 30000;
 const REQUEST_TIMEOUT = 15000;
 
-export default function useRestaurant() {
+export default function useRestaurant(slug = "amirtham") {
+  const menuEndpoint = Object.hasOwn(MENU_ENDPOINTS, slug)
+    ? MENU_ENDPOINTS[slug]
+    : null;
   const [restaurant, setRestaurant] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -27,6 +33,12 @@ export default function useRestaurant() {
 
   const refresh = useCallback(async () => {
     if (!mountedRef.current) return false;
+
+    if (!menuEndpoint) {
+      setLoading(false);
+      setError("Invalid restaurant.");
+      return false;
+    }
 
     // Avoid overlapping requests.
     if (requestRef.current) return false;
@@ -48,7 +60,7 @@ export default function useRestaurant() {
     }
 
     try {
-      const response = await fetch(MENU_ENDPOINT, {
+      const response = await fetch(menuEndpoint, {
         method: "GET",
 
         headers: {
@@ -69,7 +81,7 @@ export default function useRestaurant() {
 
       if (
         !data.restaurant ||
-        data.restaurant.slug !== "amirtham" ||
+        data.restaurant.slug !== slug ||
         !Array.isArray(data.categories)
       ) {
         throw new Error(
@@ -146,7 +158,7 @@ export default function useRestaurant() {
         }
       }
     }
-  }, []);
+  }, [menuEndpoint, slug]);
 
   useEffect(() => {
     mountedRef.current = true;
