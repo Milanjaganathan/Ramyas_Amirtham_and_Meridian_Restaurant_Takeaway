@@ -34,14 +34,14 @@ class CartPricingThrottle(AnonRateThrottle):
 @throttle_classes([CartPricingThrottle])
 def cart_price_preview(request, slug):
     """
-    Public Amirtham cart pricing preview.
+    Public restaurant cart pricing preview.
 
     Accept item IDs and quantities only.
     All monetary values are calculated server-side.
     No orders or database records are created.
     """
 
-    if slug != "amirtham":
+    if slug not in ("amirtham", "meridian"):
         return Response(
             {
                 "success": False,
@@ -54,7 +54,7 @@ def cart_price_preview(request, slug):
 
     restaurant = get_object_or_404(
         Restaurant,
-        slug="amirtham",
+        slug=slug,
         is_active=True,
     )
 
@@ -181,7 +181,7 @@ def cart_price_preview(request, slug):
             "success": True,
 
             "data": {
-                "restaurant": restaurant.name,
+                "restaurant": restaurant.name, "restaurant_slug": restaurant.slug,
 
                 "currency": "INR",
 
