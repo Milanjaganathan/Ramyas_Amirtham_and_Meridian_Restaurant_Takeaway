@@ -1,5 +1,16 @@
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --foodee-lime: #a6ce39;
+  --foodee-accent: #d4e644;
+  --foodee-blue: #00749b;
+  --foodee-blue-dark: #005a79;
+  --foodee-ink: #252525;
+  --foodee-muted: #526052;
+  --foodee-bg: #f7f9f3;
+  --foodee-soft: #edf4df;
+  --foodee-border: #dce4d7;
+}
 
 * {
   box-sizing: border-box;

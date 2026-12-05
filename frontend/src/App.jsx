@@ -41,13 +41,15 @@ import useRestaurant from "./features/restaurant/hooks/useRestaurant";
 
 import "./App.css";
 
-const money = (value) =>
-  new Intl.NumberFormat("en-IN", {
+const currencyFormatter = new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(Number(value || 0));
+  });
+
+const money = (value) => currencyFormatter.format(Number(value || 0));
+const EMPTY_CATEGORIES = [];
 
 function Header({ restaurant }) {
   const address = restaurant.address || "Trichy";
@@ -81,16 +83,15 @@ function Header({ restaurant }) {
           )}
 
           <span className="brand-copy">
-            <strong>{restaurant.name || "Amirtham"}</strong>
-            <small>Pure Vegetarian</small>
+            <strong>{restaurant.name}</strong>
+            <small>{restaurant.slug === "amirtham" ? "Pure Vegetarian" : "Multi-cuisine Restaurant"}</small>
           </span>
         </a>
 
         <div className="header-right">
-          <span className="veg-pill">
-            <span />
-            Veg
-          </span>
+          {restaurant.slug === "amirtham" && (
+            <span className="veg-pill"><span />Veg</span>
+          )}
 
           <span className="location-pill">
             <MapPin size={17} />
@@ -103,14 +104,15 @@ function Header({ restaurant }) {
   );
 }
 
-function Hero({ restaurant }) {
-  const heroStyle = restaurant.hero_image
-    ? { backgroundImage: `url("${restaurant.hero_image}")` }
+function Hero({ restaurant, previewImage }) {
+  const heroImage = restaurant.hero_image || previewImage;
+  const heroStyle = heroImage
+    ? { backgroundImage: `url("${heroImage}")` }
     : {};
 
   return (
     <section
-      className={`hero-section ${restaurant.hero_image ? "has-image" : ""}`}
+      className={`hero-section ${heroImage ? "has-image" : ""}`}
       style={heroStyle}
       id="home"
     >
@@ -132,8 +134,8 @@ function Hero({ restaurant }) {
         )}
 
         <span className="eyebrow">
-          <Leaf size={15} />
-          Fresh • Pure • Delicious
+          {restaurant.slug === "amirtham" ? <Leaf size={15} /> : <Utensils size={15} />}
+          Freshly prepared • Ramyas
         </span>
 
         <h1>
@@ -143,7 +145,9 @@ function Hero({ restaurant }) {
         <p>
           {restaurant.hero_description ||
             restaurant.description ||
-            "Delicious vegetarian favourites, freshly prepared for you."}
+            (restaurant.slug === "amirtham"
+               ? "Delicious vegetarian favourites, freshly prepared for you."
+               : "Discover freshly prepared favourites from Meridian.")}
         </p>
 
         <a href="#menu" className="primary-button">
@@ -152,7 +156,7 @@ function Hero({ restaurant }) {
         </a>
       </div>
 
-      {!restaurant.hero_image && (
+      {!heroImage && (
         <div className="hero-decoration">
           <div className="hero-circle">
             <Utensils size={85} />
@@ -190,7 +194,7 @@ function CategoryStrip({ categories, onSelect }) {
             >
               <span className="category-image">
                 {image ? (
-                  <img src={image} alt={category.name} />
+                  <img src={image} alt={category.name} loading="lazy" decoding="async" />
                 ) : (
                   <span className="category-emoji">
                     {categoryIcons[index % categoryIcons.length]}
@@ -214,7 +218,7 @@ function FoodImage({ src, name }) {
     return (
       <div className="food-image-placeholder">
         <Utensils size={34} />
-        <span>Amirtham</span>
+        <span>Image unavailable</span>
       </div>
     );
   }
@@ -234,7 +238,7 @@ function FoodImage({ src, name }) {
 function MenuCard({ item, cart }) {
   const pricing = item.pricing;
 
-  const quantity = cart.getQuantity(item.id);
+  const quantity = cart?.getQuantity(item.id) || 0;
 
   const cartOriginalPrice = Number(
     pricing?.original_price
@@ -292,7 +296,7 @@ function MenuCard({ item, cart }) {
     };
 
   return (
-    <article className="menu-card">
+    <article className={`menu-card${item.availability !== "AVAILABLE" ? " is-unavailable" : ""}`}>
       <div className="food-image-wrap">
         <FoodImage
           key={item.image || "placeholder"}
@@ -361,7 +365,7 @@ function MenuCard({ item, cart }) {
           </div>
         </div>
 
-        <div className="takeaway-cart-controls">
+        {cart && <div className="takeaway-cart-controls">
           {quantity > 0 ? (
             <div className="takeaway-quantity-control">
               <button
@@ -405,7 +409,7 @@ function MenuCard({ item, cart }) {
                 : "Unavailable"}
             </button>
           )}
-        </div>
+        </div>}
 
         {hasOffer && (
           <div
@@ -1141,7 +1145,7 @@ function Footer({ restaurant }) {
   const mapsUrl = address
     ? "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(
-        `${restaurant.name || "Amirtham"}, ${address}`
+        `${restaurant.name || "Ramyas"}, ${address}`
       )
     : "";
 
@@ -1157,7 +1161,7 @@ function Footer({ restaurant }) {
           <div>
             <strong>Our Location</strong>
             <span>
-              {restaurant.address || "Visit Amirtham"}
+              {restaurant.address || `Visit ${restaurant.name}`}
             </span>
           </div>
         </div>
@@ -1184,7 +1188,7 @@ function Footer({ restaurant }) {
           <div>
             <strong>Customer Support</strong>
             <span>
-              {restaurant.phone || "Contact Amirtham"}
+              {restaurant.phone || `Contact ${restaurant.name}`}
             </span>
           </div>
         </a>
@@ -1232,7 +1236,7 @@ function Footer({ restaurant }) {
       <div className="footer-bottom">
         <span>
           © {new Date().getFullYear()}{" "}
-          {restaurant.name || "Amirtham"}
+          {restaurant.name || "Ramyas"}
         </span>
 
         <div>
@@ -1255,16 +1259,24 @@ function Footer({ restaurant }) {
   );
 }
 
-function App() {
+function App({ restaurantSlug = "amirtham", previewImage }) {
+  // Meridian ordering remains off until its server-side pricing and order API are ready.
+  const orderingEnabled = restaurantSlug === "amirtham";
   const {
-    restaurant,
+    restaurant: liveRestaurant,
     loading,
     error,
     refreshing,
     refreshError,
     lastUpdated,
     refresh,
-  } = useRestaurant();
+  } = useRestaurant(restaurantSlug);
+
+  const restaurant = liveRestaurant || (!orderingEnabled ? {
+    slug: "meridian",
+    name: "Meridian",
+    categories: EMPTY_CATEGORIES,
+  } : null);
 
 
   const [activeCategory, setActiveCategory] = useState("all");
@@ -1272,7 +1284,7 @@ function App() {
   const [menuFilter, setMenuFilter] = useState("all");
 
 
-  const categories = restaurant?.categories || [];
+  const categories = restaurant?.categories || EMPTY_CATEGORIES;
 
   const selectedCategory =
     activeCategory === "all" ||
@@ -1293,14 +1305,14 @@ function App() {
     [categories]
   );
 
-  const cart = useCart(allItems);
+  const cart = useCart(allItems, orderingEnabled);
 
   const [showCart, setShowCart] = useState(false);
 
   const cartPricing = useCartPricing(
     cart,
     {
-      enabled: showCart && Boolean(restaurant),
+      enabled: orderingEnabled && showCart && Boolean(liveRestaurant),
 
       menuVersion: lastUpdated || "",
 
@@ -1372,7 +1384,7 @@ function App() {
 
 
 
-  if (loading) {
+  if (orderingEnabled && loading) {
     return (
       <div className="page-state">
         <LoaderCircle className="loading-icon" size={38} />
@@ -1382,7 +1394,7 @@ function App() {
     );
   }
 
-  if (error || !restaurant) {
+  if (orderingEnabled && (error || !restaurant)) {
     return (
       <div className="page-state error-state">
         <AlertCircle size={40} />
@@ -1427,7 +1439,14 @@ function App() {
       
 
       <main>
-        <Hero restaurant={restaurant} />
+        <Hero restaurant={restaurant} previewImage={previewImage} />
+
+        {!orderingEnabled && (
+          <div className="customer-sync-warning" role="status">
+            <span>{loading ? "Loading Meridian menu…" : error ? "Meridian menu is not published yet." : "Meridian menu preview."} Ordering is not enabled yet.</span>
+            <button type="button" onClick={refresh} disabled={loading || refreshing}>Refresh</button>
+          </div>
+        )}
 
         {categories.length > 0 && (
           <CategoryStrip
@@ -1461,7 +1480,7 @@ function App() {
                 <MenuCard
                   key={item.id}
                   item={item}
-                  cart={cart}
+                  cart={orderingEnabled ? cart : null}
                 />
               ))}
             </div>
@@ -1643,7 +1662,7 @@ function App() {
                         <MenuCard
                           key={item.id}
                           item={item}
-                          cart={cart}
+                          cart={orderingEnabled ? cart : null}
                         />
                       ))}
                     </div>
@@ -1670,14 +1689,14 @@ function App() {
 
       <Footer restaurant={restaurant} />
 
-      {!showCart && (
+      {orderingEnabled && !showCart && (
         <CartBar
           cart={cart}
           onClick={() => setShowCart(true)}
         />
       )}
 
-      {showCart && (
+      {orderingEnabled && showCart && (
         <CartPanel
           cart={cart}
           cartPricing={cartPricing}

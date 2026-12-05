@@ -93,11 +93,12 @@ function canAdd(item) {
   );
 }
 
-export default function useCart(menuItems = []) {
+export default function useCart(menuItems = [], enabled = true) {
   const [quantities, setQuantities] =
-    useState(readCart);
+    useState(() => enabled ? readCart() : {});
 
   useEffect(() => {
+    if (!enabled) return;
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -106,7 +107,7 @@ export default function useCart(menuItems = []) {
     } catch {
       // Cart remains available in memory.
     }
-  }, [quantities]);
+  }, [quantities, enabled]);
 
   const menuIndex = useMemo(
     () =>
@@ -239,6 +240,7 @@ export default function useCart(menuItems = []) {
   }
 
   function addItem(itemOrId) {
+    if (!enabled) return false;
     const id = String(
       typeof itemOrId === "object"
         ? itemOrId?.id
@@ -266,6 +268,7 @@ export default function useCart(menuItems = []) {
   }
 
   function updateQuantity(itemId, delta) {
+    if (!enabled) return false;
     const id = String(itemId);
 
     if (!Number.isInteger(delta)) {
@@ -305,6 +308,7 @@ export default function useCart(menuItems = []) {
   }
 
   function removeItem(itemId) {
+    if (!enabled) return false;
     const id = String(itemId);
 
     setQuantities((previous) => {
@@ -317,6 +321,7 @@ export default function useCart(menuItems = []) {
   }
 
   function clearCart() {
+    if (!enabled) return false;
     setQuantities({});
   }
 
