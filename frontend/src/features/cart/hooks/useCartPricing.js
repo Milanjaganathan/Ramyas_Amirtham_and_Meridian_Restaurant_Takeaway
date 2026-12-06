@@ -73,6 +73,21 @@ function validateResponse(data, requestedItems) {
       return false;
     }
 
+    const free = item.free_quantity ?? 0;
+    const expectedFree = item.offer_source === "BOGO"
+      ? Math.floor(item.quantity / 2) : 0;
+    if (!Number.isInteger(free) || free !== expectedFree) return false;
+    if (item.offer_source === "BOGO") {
+      const unit = Math.round(Number(item.unit_price) * 100);
+      const original = Math.round(Number(item.original_unit_price) * 100);
+      const line = Math.round(Number(item.line_total) * 100);
+      const savings = Math.round(Number(item.savings_amount) * 100);
+      if (unit !== original || unit <= 0 ||
+          line !== unit * (item.quantity - free) || savings !== unit * free) {
+        return false;
+      }
+    }
+
     expectedItems.delete(id);
   }
 

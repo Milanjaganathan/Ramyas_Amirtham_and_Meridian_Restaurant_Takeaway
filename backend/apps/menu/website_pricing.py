@@ -141,6 +141,16 @@ def resolve_website_price(
         )
 
     # PRIORITY 1: Individual food offer.
+    # BOGO is advertised at the original unit price; quantity savings
+    # are calculated only by the authoritative cart pricing service.
+    if item.offer_active and item.offer_bogo and original_price > ZERO:
+        result = build_price_result(original_price, original_price)
+        result.update(
+            has_offer=True,
+            offer_source="BOGO",
+            offer_label="Buy 1 Get 1 Free",
+        )
+        return result
 
     if (
         item.offer_active
