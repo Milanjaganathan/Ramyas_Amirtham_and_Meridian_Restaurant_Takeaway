@@ -4,13 +4,13 @@ import {
   useState,
 } from "react";
 
-const STORAGE_KEY = "amirtham_takeaway_cart_v1";
+
 
 const MAX_QUANTITY = 99;
 
-function readCart() {
+function readCart(storageKey) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
 
     if (!raw) return {};
 
@@ -93,21 +93,22 @@ function canAdd(item) {
   );
 }
 
-export default function useCart(menuItems = [], enabled = true) {
+export default function useCart(menuItems = [], enabled = true, restaurantSlug = "amirtham") {
+  const storageKey = `${restaurantSlug}_takeaway_cart_v1`;
   const [quantities, setQuantities] =
-    useState(() => enabled ? readCart() : {});
+    useState(() => enabled ? readCart(storageKey) : {});
 
   useEffect(() => {
     if (!enabled) return;
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify(quantities)
       );
     } catch {
       // Cart remains available in memory.
     }
-  }, [quantities, enabled]);
+  }, [quantities, enabled, storageKey]);
 
   const menuIndex = useMemo(
     () =>

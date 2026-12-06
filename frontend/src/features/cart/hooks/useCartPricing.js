@@ -4,8 +4,6 @@ import {
   useState,
 } from "react";
 
-const PRICING_URL =
-  "/api/restaurants/amirtham/cart/price/";
 
 const REQUEST_TIMEOUT = 15000;
 
@@ -30,9 +28,10 @@ function validMoney(value) {
   );
 }
 
-function validateResponse(data, requestedItems) {
+function validateResponse(data, requestedItems, restaurantSlug) {
   if (
     !data ||
+    data.restaurant_slug !== restaurantSlug ||
     data.currency !== "INR" ||
     data.payment_method !== "PAY_AT_COUNTER" ||
     !Array.isArray(data.items)
@@ -122,6 +121,7 @@ export default function useCartPricing(
   cart,
   {
     enabled = true,
+    restaurantSlug = "amirtham",
     menuVersion = "",
     menuStale = false,
   } = {}
@@ -150,6 +150,7 @@ export default function useCartPricing(
   });
 
   const requestKey = JSON.stringify([
+    restaurantSlug,
     requestBody,
     menuVersion,
     revision,
@@ -199,7 +200,7 @@ export default function useCartPricing(
 
       try {
         const response = await fetch(
-          PRICING_URL,
+          `/api/restaurants/${restaurantSlug}/cart/price/`,
           {
             method: "POST",
 
@@ -246,7 +247,7 @@ export default function useCartPricing(
         if (
           !validateResponse(
             payload.data,
-            submittedItems
+            submittedItems, restaurantSlug
           )
         ) {
           throw new Error(
@@ -303,6 +304,7 @@ export default function useCartPricing(
     };
   }, [
     eligible,
+    restaurantSlug,
     requestBody,
     requestKey,
   ]);
