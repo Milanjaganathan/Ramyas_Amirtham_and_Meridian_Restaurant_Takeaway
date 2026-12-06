@@ -603,3 +603,17 @@
   color: #26352a;
   font: inherit;
 }
+
+/* Shared takeaway order controls */
+.admin-order-alert {display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px; margin-bottom:16px; border:1px solid #dce4dc; border-radius:10px; background:#fff; font-size:13px;}
+.admin-order-alert button,.admin-order-actions button {border:0; border-radius:7px; padding:9px 12px; color:#fff; background:#315b3a; font:inherit; cursor:pointer;}
+.admin-order-actions button:disabled,.admin-order-alert button:disabled {opacity:.5; cursor:not-allowed;}
+.admin-order-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px;}
+.admin-order-card {background:#fff; border:1px solid #dce4dc; border-radius:12px; padding:16px; overflow-wrap:anywhere; font-size:13px;}
+.admin-order-title,.admin-order-items>div {display:flex; justify-content:space-between; gap:8px;}
+.admin-order-title {font-size:15px; color:#315b3a;}
+.admin-order-items {border-top:1px solid #dce4dc; border-bottom:1px solid #dce4dc; padding:8px 0;}
+.admin-order-items>div {padding:4px 0;}
+.admin-order-actions form {display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px;}
+.admin-order-actions label {display:grid; gap:4px;}
+.admin-order-actions input,.admin-order-actions select {padding:8px; max-width:100%; border:1px solid #dce4dc; border-radius:7px; font:inherit;}

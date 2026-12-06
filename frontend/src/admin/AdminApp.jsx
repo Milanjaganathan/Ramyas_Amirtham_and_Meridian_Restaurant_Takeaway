@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Utensils,
+  ClipboardList,
   Tags,
   LogOut,
   Menu,
@@ -12,6 +13,7 @@ import {
 
 import MenuManagement from "./MenuManagement";
 import OffersPricing from "./OffersPricing";
+import OrderManagement from "./OrderManagement";
 import {
   authenticatedFetch,
   saveAuthTokens,
@@ -22,6 +24,7 @@ import {
 import "./AdminApp.css";
 
 const navigation = [
+  {id:"orders", permission:"manage_orders", label:"Orders", description:"Receive and manage takeaway orders", icon:ClipboardList},
   {
     id: "menu",
     permission: "manage_menu",
@@ -254,17 +257,13 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
           </div>
         </header>
 
-        <div className="admin-content" key={restaurant.slug}>
+        <div className="admin-content">
+          <OrderManagement restaurantSlug={restaurant.slug} restaurants={profile.restaurants} active={currentPage?.id === "orders"} onOpen={() => setActivePage("orders")} onSwitch={setRestaurantSlug} />
           {currentPage?.id === "menu" ? (
-            <MenuManagement restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+            <MenuManagement key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
           ) : currentPage?.id === "offers" ? (
-            <OffersPricing restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
-          ) : (
-            <div className="admin-placeholder">
-              <h2>Restaurant dashboard</h2>
-              <p>Order management is not available yet.</p>
-            </div>
-          )}
+            <OffersPricing key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+          ) : null}
         </div>
       </main>
     </div>
@@ -274,7 +273,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
 export default function AdminApp() {
   const [tokens, setTokens] = useState(() => getAuthTokens());
   const [profile, setProfile] = useState(null);
-  const [activePage, setActivePage] = useState("menu");
+  const [activePage, setActivePage] = useState("orders");
   const [checking, setChecking] = useState(Boolean(getAuthTokens().access));
   const [profileError, setProfileError] = useState("");
 

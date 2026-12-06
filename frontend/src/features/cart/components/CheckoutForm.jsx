@@ -28,6 +28,7 @@ function formatMoney(value) {
 }
 
 export default function CheckoutForm({
+  restaurantName,
   pricing,
   pricingVerified = false,
   pricingLoading = false,
@@ -177,7 +178,7 @@ export default function CheckoutForm({
 
         <h2>Complete Your Order</h2>
 
-        <p>Amirtham - Takeaway</p>
+        <p>{restaurantName} - Takeaway</p>
       </div>
 
       <form onSubmit={handleSubmit}>

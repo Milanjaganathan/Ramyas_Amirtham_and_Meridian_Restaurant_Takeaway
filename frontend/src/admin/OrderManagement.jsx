@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authenticatedFetch } from "./auth";
+
+const labels = {AWAITING_CONFIRMATION:"Awaiting confirmation", ACCEPTED:"Confirmed", PREPARING:"Preparing", READY:"Ready for collection", COLLECTED:"Collected"};
+const dateTime = value => value ? new Date(value).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST" : "";
+
+function OrderCard({ order, busy, act }) {
+  const [minutes, setMinutes] = useState("");
+  const [payment, setPayment] = useState("");
+  return <article className="admin-order-card">
+    <div className="admin-order-title"><strong>{order.order_code}</strong><span>{labels[order.status] || order.status}</span></div>
+    <p>{dateTime(order.created_at)}</p>
+    <p><strong>{order.customer_name}</strong> · {order.customer_mobile}</p>
+    {order.customer_address && <p>Address: {order.customer_address}</p>}
+    {order.notes && <p>Notes: {order.notes}</p>}
+    <p>Requested collection: {order.requested_collection_time ? dateTime(order.requested_collection_time) : "ASAP"}</p>
+    {order.ready_by && <p>Estimated collection: {dateTime(order.ready_by)}</p>}
+    <div className="admin-order-items">{order.items.map((item,i) => <div key={i}><span>{item.quantity} × {item.name}</span><span>₹{item.line_total}</span></div>)}</div>
+    <p>Subtotal ₹{order.subtotal} · Discount ₹{order.discount_amount} · GST ₹{order.gst_amount}</p>
+    <p><strong>Payable ₹{order.total}</strong> · {order.payment_status === "RECEIVED" ? `Paid (${order.payment_mode})` : "Pay at counter"}</p>
+    <div className="admin-order-actions">
+      {order.status === "AWAITING_CONFIRMATION" && !order.acknowledged && <button disabled={busy} onClick={() => act(order.id, {action:"ACKNOWLEDGE"})}>Acknowledge</button>}
+      {order.status === "AWAITING_CONFIRMATION" && order.acknowledged && <form onSubmit={event => {event.preventDefault(); act(order.id, {action:"ACCEPT", prep_minutes:Number(minutes)});}}>
+        <label>Preparation minutes <input required type="number" min="1" max="1440" step="1" value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy}/></label>
+        <button disabled={busy || !minutes}>Confirm order</button>
+      </form>}
+      {order.status === "ACCEPTED" && <button disabled={busy} onClick={() => act(order.id, {action:"PREPARING"})}>Start preparing</button>}
+      {order.status === "PREPARING" && <button disabled={busy} onClick={() => act(order.id, {action:"READY"})}>Mark ready</button>}
+      {order.status === "READY" && <form onSubmit={event => {event.preventDefault(); if (window.confirm("Confirm that payment has actually been received and the order collected?")) act(order.id, {action:"COLLECT", payment_mode:payment});}}>
+        <label>Counter payment <select required value={payment} onChange={event => setPayment(event.target.value)} disabled={busy}><option value="">Select payment method</option><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
+        <button disabled={busy || !payment}>Record payment &amp; pickup</button>
+      </form>}
+    </div>
+  </article>;
+}
+
+export default function OrderManagement({ restaurantSlug, restaurants, active, onOpen, onSwitch }) {
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const audio = useRef(null);
+  const currentRequest = useRef(null);
+  const actionBusy = useRef(false);
+  const context = useRef({restaurantSlug, active});
+  context.current = {restaurantSlug, active};
+  const mounted = useRef(false);
+  const endpoint = `/api/cms/restaurants/${restaurantSlug}/orders/`;
+
+  const load = useCallback(async () => {
+    if (!mounted.current || currentRequest.current || actionBusy.current) return;
+    const controller = new AbortController();
+    currentRequest.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await authenticatedFetch(endpoint + (active ? "" : "?summary=1"), {cache:"no-store", signal:controller.signal});
+      const data = await response.json().catch(() => null);
+      if (!mounted.current || currentRequest.current !== controller || controller.signal.aborted || context.current.restaurantSlug !== restaurantSlug || context.current.active !== active) return;
+      if (!response.ok || data?.restaurant_slug !== restaurantSlug || !Array.isArray(data.orders) || !data.unacknowledged) {
+        if ([401,403].includes(response.status)) setResult(null);
+        throw new Error("Unable to access restaurant orders. Verify connection and permissions.");
+      }
+      setResult({...data, active}); setError("");
+    } catch (err) {
+      if (mounted.current && currentRequest.current === controller && context.current.restaurantSlug === restaurantSlug && context.current.active === active) setError(err.name === "AbortError" ? "Order refresh interrupted. Last known data may be outdated." : err.message);
+    } finally { clearTimeout(timeout); if (currentRequest.current === controller) currentRequest.current = null; }
+  }, [endpoint, restaurantSlug, active]);
+
+  useEffect(() => {
+    mounted.current = true;
+    setError("");
+    load();
+    const timer = setInterval(load, 10000);
+    window.addEventListener("online", load);
+    document.addEventListener("visibilitychange", load);
+    return () => { mounted.current = false; clearInterval(timer); window.removeEventListener("online", load); document.removeEventListener("visibilitychange", load); currentRequest.current?.abort(); currentRequest.current = null; };
+  }, [load]);
+
+  useEffect(() => () => { audio.current?.close().catch(() => {}); }, []);
+  const counts = result?.unacknowledged || {};
+  const alerts = restaurants.filter(r => Number(counts[r.slug]) > 0);
+  const hasAlert = alerts.length > 0;
+
+  function beep() {
+    const ctx = audio.current;
+    if (!ctx || ctx.state !== "running") return;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.frequency.value = 740;
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    oscillator.connect(gain); gain.connect(ctx.destination);
+    oscillator.start(); oscillator.stop(ctx.currentTime + 0.35);
+  }
+
+  async function enableSound() {
+    try {
+      if (!audio.current || audio.current.state === "closed") audio.current = new (window.AudioContext || window.webkitAudioContext)();
+      await audio.current.resume();
+      setSoundEnabled(audio.current.state === "running");
+      beep();
+    } catch { setError("Browser blocked sound. Check audio settings; keep the order dashboard open."); }
+  }
+
+  useEffect(() => {
+    if (!soundEnabled || !hasAlert) return;
+    beep();
+    const timer = setInterval(beep, 2000);
+    return () => clearInterval(timer);
+  }, [soundEnabled, hasAlert]);
+
+  async function act(id, body) {
+    if (actionBusy.current || error) return;
+    actionBusy.current = true; setBusy(true);
+    currentRequest.current?.abort(); currentRequest.current = null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await authenticatedFetch(`${endpoint}${id}/action/`, {method:"POST", body:JSON.stringify(body), signal:controller.signal});
+      const data = await response.json().catch(() => null);
+      if (!response.ok || data?.restaurant_slug !== restaurantSlug || !data.order) throw new Error(data?.message || "Order update not verified. Refresh before retrying.");
+      if (mounted.current && context.current.restaurantSlug === restaurantSlug) setResult(prev => prev?.restaurant_slug === restaurantSlug ? {...prev, orders:prev.orders.map(o => o.id === id ? data.order : o)} : prev);
+    } catch (err) { if (mounted.current && context.current.restaurantSlug === restaurantSlug) setError(err.message || "Order update not verified."); }
+    finally { clearTimeout(timeout); actionBusy.current = false; if (mounted.current) {setBusy(false); if (context.current.restaurantSlug === restaurantSlug && context.current.active === active) load();} }
+  }
+
+  const orders = result?.restaurant_slug === restaurantSlug && result.active ? result.orders : [];
+  return <section className="admin-orders">
+    <div className="admin-order-alert" role="status">
+      <button type="button" onClick={enableSound}>{soundEnabled ? "Test order sound" : "Enable order sound"}</button>
+      {!soundEnabled && <span>Enable sound once after login.</span>}
+      {alerts.map(r => <button key={r.slug} type="button" onClick={() => {onSwitch(r.slug); onOpen();}}>{r.name}: {counts[r.slug]} new order(s)</button>)}
+      {!hasAlert && result && <span>No unacknowledged orders</span>}
+      {!active && <button type="button" onClick={onOpen}>View orders</button>}
+      {error && <span role="alert">{error} <button type="button" onClick={load}>Refresh</button></span>}
+    </div>
+    {active && <><h2>Takeaway Orders</h2><p>Refreshes every 10 seconds. Confirm only after reviewing the order.</p>
+      {!result || result.restaurant_slug !== restaurantSlug || !result.active ? <p>Loading orders…</p> : !orders.length ? <p>No active or recently collected orders.</p> : <div className="admin-order-grid">{orders.map(order => <OrderCard key={`${restaurantSlug}:${order.id}`} order={order} busy={busy || Boolean(error)} act={act}/>)}</div>}
+      {orders.length === 100 && <p>Showing the first 100 prioritised orders. New unacknowledged orders appear first.</p>}
+    </>}
+  </section>;
+}
