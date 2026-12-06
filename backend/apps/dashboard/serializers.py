@@ -1,4 +1,3 @@
-
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
@@ -12,6 +11,8 @@ from rest_framework_simplejwt.serializers import (
     TokenRefreshSerializer,
 )
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.settings import api_settings
+from apps.dashboard.permissions import active_restaurant_profiles
 
 from apps.dashboard.models import StaffProfile
 from apps.restaurants.models import Restaurant
@@ -38,16 +39,11 @@ class AmirthamTokenObtainPairSerializer(TokenObtainPairSerializer):
                 "Developer accounts cannot use the client CMS login."
             )
 
-        staff_profile_exists = StaffProfile.objects.filter(
-            user=self.user,
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
-            is_active=True,
-        ).exists()
+        staff_profile_exists = active_restaurant_profiles(self.user).exists()
 
         if not staff_profile_exists:
             raise AuthenticationFailed(
-                "You do not have active Amirtham staff access."
+                "You do not have active restaurant staff access."
             )
 
         return data
@@ -76,6 +72,16 @@ class AmirthamTokenRefreshSerializer(TokenRefreshSerializer):
             raise AuthenticationFailed(
                 "Your maximum session duration has ended. Please log in again."
             )
+
+        user_id = refresh.get(api_settings.USER_ID_CLAIM)
+        if user_id is None:
+            raise AuthenticationFailed("Session expired. Please log in again.")
+
+        user = User.objects.filter(
+            **{api_settings.USER_ID_FIELD: user_id}
+        ).first()
+        if not active_restaurant_profiles(user).exists():
+            raise AuthenticationFailed("Restaurant access is no longer active.")
 
         return super().validate(attrs)
 

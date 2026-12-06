@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -13,8 +12,6 @@ import {
 } from "lucide-react";
 import { authenticatedFetch } from "./auth";
 import "./MenuManagement.css";
-
-const BASE_URL = "/api/menu";
 
 async function apiRequest(url, options = {}) {
   const response = await authenticatedFetch(url, options);
@@ -127,7 +124,8 @@ function SessionTimeInput({ label, value, onChange }) {
   );
 }
 
-export default function MenuManagement() {
+export default function MenuManagement({ restaurantSlug, restaurantName }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}`;
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -537,7 +535,7 @@ export default function MenuManagement() {
     <div className="menu-management">
       <div className="menu-page-header">
         <div>
-          <span className="menu-eyebrow">AMIRTHAM WEBSITE</span>
+          <span className="menu-eyebrow">{restaurantName.toUpperCase()} WEBSITE</span>
           <h1>Menu Management</h1>
           <p>Manage food categories, items, images and prices.</p>
         </div>

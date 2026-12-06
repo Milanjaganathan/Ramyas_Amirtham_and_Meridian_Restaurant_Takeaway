@@ -7,8 +7,6 @@ import {
 
 import { authenticatedFetch } from "./auth";
 
-const BASE_URL = "/api/menu/restaurant-offer/";
-
 const EMPTY_FORM = {
   website_offer_active: false,
   website_offer_type: "PERCENTAGE",
@@ -24,9 +22,9 @@ const currency = (value) =>
     currency: "INR",
   }).format(Number(value));
 
-async function request(options = {}) {
+async function request(url, options = {}) {
   const response = await authenticatedFetch(
-    BASE_URL,
+    url,
     options
   );
 
@@ -120,7 +118,8 @@ function getOfferStatus(data) {
   return "Active";
 }
 
-export default function RestaurantOffers() {
+export default function RestaurantOffers({ restaurantSlug, restaurantName }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}/restaurant-offer/`;
   const [form, setForm] = useState(EMPTY_FORM);
 
   const [saved, setSaved] = useState(null);
@@ -137,7 +136,7 @@ export default function RestaurantOffers() {
     setSuccess("");
 
     try {
-      const data = await request();
+      const data = await request(BASE_URL);
 
       setSaved(data);
       setForm(normalizeForm(data));
@@ -222,7 +221,7 @@ export default function RestaurantOffers() {
     setSaving(true);
 
     try {
-      const data = await request({
+      const data = await request(BASE_URL, {
         method: "PATCH",
 
         body: JSON.stringify({
@@ -295,7 +294,7 @@ export default function RestaurantOffers() {
 
           <p>
             Configure common website promotions
-            for Amirtham.
+            for {restaurantName}.
           </p>
         </div>
 
