@@ -52,6 +52,81 @@ const emptyItem = {
   sort_order: 0,
 };
 
+function SessionTimeInput({ label, value, onChange }) {
+  const [hour24, minute = "00"] = (value || "00:00").split(":");
+  const hourNumber = Number(hour24);
+  const hour12 = value ? String(hourNumber % 12 || 12) : "";
+  const period = hourNumber >= 12 ? "PM" : "AM";
+
+  function updateTime(hour, nextMinute, nextPeriod) {
+    if (!hour) {
+      onChange("");
+      return;
+    }
+
+    const hours =
+      Number(hour) % 12 + (nextPeriod === "PM" ? 12 : 0);
+
+    onChange(
+      `${String(hours).padStart(2, "0")}:${nextMinute}:00`
+    );
+  }
+
+  return (
+    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+      <legend>{label}</legend>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+        <select
+          aria-label={`${label} hour`}
+          value={hour12}
+          onChange={(event) =>
+            updateTime(event.target.value, minute, period)
+          }
+        >
+          <option value="">--</option>
+          {Array.from({ length: 12 }, (_, index) => (
+            <option key={index + 1} value={String(index + 1)}>
+              {String(index + 1).padStart(2, "0")}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label={`${label} minute`}
+          value={minute}
+          disabled={!value}
+          onChange={(event) =>
+            updateTime(hour12, event.target.value, period)
+          }
+        >
+          {Array.from({ length: 60 }, (_, index) => {
+            const number = String(index).padStart(2, "0");
+
+            return (
+              <option key={number} value={number}>
+                {number}
+              </option>
+            );
+          })}
+        </select>
+
+        <select
+          aria-label={`${label} AM or PM`}
+          value={period}
+          disabled={!value}
+          onChange={(event) =>
+            updateTime(hour12, minute, event.target.value)
+          }
+        >
+          <option value="AM">AM</option>
+          <option value="PM">PM</option>
+        </select>
+      </div>
+    </fieldset>
+  );
+}
+
 export default function MenuManagement() {
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
@@ -65,6 +140,8 @@ export default function MenuManagement() {
   const [categoryName, setCategoryName] = useState("");
   const [categoryOrder, setCategoryOrder] = useState(0);
   const [categoryActive, setCategoryActive] = useState(true);
+  const [categoryStart, setCategoryStart] = useState("");
+  const [categoryEnd, setCategoryEnd] = useState("");
   const [editingCategory, setEditingCategory] = useState(null);
 
   const [showItemForm, setShowItemForm] = useState(false);
@@ -134,6 +211,16 @@ export default function MenuManagement() {
       return;
     }
 
+    if (Boolean(categoryStart) !== Boolean(categoryEnd)) {
+      setError("Set both session times or leave both empty.");
+      return;
+    }
+
+    if (categoryStart && categoryStart === categoryEnd) {
+      setError("Session start and end must differ.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
@@ -150,12 +237,16 @@ export default function MenuManagement() {
           name: categoryName.trim(),
           sort_order: Number(categoryOrder),
           is_active: categoryActive,
+          available_from: categoryStart || null,
+          available_to: categoryEnd || null,
         }),
       });
 
       setCategoryName("");
       setCategoryOrder(0);
       setCategoryActive(true);
+      setCategoryStart("");
+      setCategoryEnd("");
       setEditingCategory(null);
 
       const refreshed = await loadMenu();
@@ -182,6 +273,8 @@ export default function MenuManagement() {
     setCategoryName(category.name);
     setCategoryOrder(category.sort_order);
     setCategoryActive(category.is_active);
+    setCategoryStart(category.available_from ?? "");
+    setCategoryEnd(category.available_to ?? "");
   }
 
   async function deleteCategory(category) {
@@ -502,6 +595,18 @@ export default function MenuManagement() {
             title="Display order"
           />
 
+          <SessionTimeInput
+            label="Session Start (IST)"
+            value={categoryStart}
+            onChange={setCategoryStart}
+          />
+
+          <SessionTimeInput
+            label="Session End (IST)"
+            value={categoryEnd}
+            onChange={setCategoryEnd}
+          />
+
           <label className="menu-form-checks">
             <input
               type="checkbox"
@@ -527,6 +632,8 @@ export default function MenuManagement() {
                 setCategoryName("");
                 setCategoryOrder(0);
                 setCategoryActive(true);
+                setCategoryStart("");
+                setCategoryEnd("");
               }}
             >
               Cancel

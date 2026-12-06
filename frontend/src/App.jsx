@@ -168,6 +168,13 @@ function Hero({ restaurant, previewImage }) {
   );
 }
 
+function formatSessionTime(value) {
+  const [hours, minutes] = value.split(":");
+  const hour = Number(hours);
+
+  return `${String(hour % 12 || 12).padStart(2, "0")}:${minutes} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
 function CategoryStrip({ categories, onSelect }) {
   const categoryIcons = [
     "🥗",
@@ -1280,6 +1287,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
 
   const [activeCategory, setActiveCategory] = useState("all");
+  const [popularSessionId, setPopularSessionId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [menuFilter, setMenuFilter] = useState("all");
 
@@ -1320,10 +1328,25 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
     }
   );
 
+  const popularSessions = categories.filter(
+    (category) => category.available_from && category.available_to
+  );
+
+  const popularSession =
+    popularSessions.find(
+      (category) => String(category.id) === popularSessionId
+    ) ||
+    popularSessions.find((category) => category.session_active) ||
+    popularSessions[0];
+
   const popularItems = useMemo(() => {
-    const popular = allItems.filter((item) => item.is_popular);
-    return popular.length > 0 ? popular : allItems.slice(0, 4);
-  }, [allItems]);
+    const items = popularSession
+      ? popularSession.items || []
+      : allItems;
+
+    const popular = items.filter((item) => item.is_popular);
+    return popular.length > 0 ? popular : items.slice(0, 4);
+  }, [allItems, popularSession]);
 
   const visibleCategories = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -1474,6 +1497,36 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
             </button>
           </div>
 
+          {popularSessions.length > 0 && (
+            <nav
+              className="popular-session-nav"
+              aria-label="Food sessions"
+            >
+              {popularSessions.map((category) => {
+                const selected = popularSession?.id === category.id;
+
+                return (
+                  <button
+                    type="button"
+                    key={category.id}
+                    className={`popular-session-tab${selected ? " active" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setPopularSessionId(String(category.id))
+                    }
+                  >
+                    <strong>{category.name}</strong>
+                    <small>
+                      {formatSessionTime(category.available_from)}
+                      {" - "}
+                      {formatSessionTime(category.available_to)}
+                    </small>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
           {popularItems.length > 0 ? (
             <div className="menu-grid popular-grid">
               {popularItems.map((item) => (
@@ -1487,7 +1540,11 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
           ) : (
             <div className="empty-menu">
               <Utensils size={36} />
-              <h3>Our menu is being prepared</h3>
+              <h3>
+                {popularSession
+                  ? `No dishes in ${popularSession.name}`
+                  : "Our menu is being prepared"}
+              </h3>
               <p>Our delicious dishes will appear here soon.</p>
             </div>
           )}
