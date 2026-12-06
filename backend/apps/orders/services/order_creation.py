@@ -430,13 +430,25 @@ def create_takeaway_order(validated_data):
                     "unit_price"
                 ],
 
-                quantity=line["quantity"],
+                quantity=line["quantity"] - line["free_quantity"],
 
                 line_total=line[
                     "line_total"
                 ],
             )
         )
+
+        if line["free_quantity"]:
+            order_items.append(
+                OrderItem(
+                    order=order,
+                    menu_item=line["menu_item"],
+                    name_snapshot=f'{line["name"]} (Free)',
+                    unit_price_snapshot=0,
+                    quantity=line["free_quantity"],
+                    line_total=0,
+                )
+            )
 
     OrderItem.objects.bulk_create(
         order_items

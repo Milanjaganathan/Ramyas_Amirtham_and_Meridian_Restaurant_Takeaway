@@ -135,6 +135,9 @@ export default function useCart(menuItems = [], enabled = true) {
         const sellingPrice =
           prices?.selling ?? null;
 
+        const freeQuantity = available && item?.pricing?.offer_source === "BOGO"
+          ? Math.floor(quantity / 2) : 0;
+
         return {
           id,
 
@@ -145,6 +148,8 @@ export default function useCart(menuItems = [], enabled = true) {
           image: item?.image || null,
 
           quantity,
+
+          freeQuantity,
 
           available,
 
@@ -174,7 +179,7 @@ export default function useCart(menuItems = [], enabled = true) {
 
           sellingLinePaise:
             available
-              ? sellingPrice * quantity
+              ? sellingPrice * (quantity - freeQuantity)
               : 0,
         };
       }

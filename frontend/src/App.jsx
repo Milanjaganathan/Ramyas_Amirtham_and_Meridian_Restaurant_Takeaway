@@ -275,6 +275,7 @@ function MenuCard({ item, cart }) {
     pricing?.selling_price ?? item.price
   );
 
+  const isBogo = pricing?.offer_source === "BOGO";
   const hasOffer =
     pricing?.has_offer === true &&
     displayPrice < originalPrice;
@@ -339,11 +340,9 @@ function MenuCard({ item, cart }) {
           </span>
         )}
 
-        {hasOffer && (
+        {(hasOffer || isBogo) && (
           <span className="offer-label">
-            {Number(
-              pricing.discount_percent
-            )}% OFF
+            {isBogo ? "BUY 1 GET 1" : `${Number(pricing.discount_percent)}% OFF`}
           </span>
         )}
       </div>
@@ -418,7 +417,7 @@ function MenuCard({ item, cart }) {
           )}
         </div>}
 
-        {hasOffer && (
+        {(hasOffer || isBogo) && (
           <div
             style={{
               color: "#15803d",
@@ -428,7 +427,7 @@ function MenuCard({ item, cart }) {
             }}
           >
             <strong>
-              Save {money(pricing.savings_amount)}
+              {isBogo ? "Select 2 quantities, pay for 1" : `Save ${money(pricing.savings_amount)}`}
             </strong>
 
             {pricing.offer_label && (
@@ -826,6 +825,11 @@ function CartPanel({
                                 String(item.id)
                               )?.offer_label ??
                                 item.offerLabel}
+                            </small>
+                          )}
+                          {(serverItems.get(String(item.id))?.free_quantity ?? item.freeQuantity) > 0 && (
+                            <small className="cart-offer-label">
+                              {serverItems.get(String(item.id))?.free_quantity ?? item.freeQuantity} free
                             </small>
                           )}
                         </>

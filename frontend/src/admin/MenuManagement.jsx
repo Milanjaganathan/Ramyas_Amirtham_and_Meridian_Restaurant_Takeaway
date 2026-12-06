@@ -393,6 +393,9 @@ export default function MenuManagement() {
       const formData = new FormData();
 
       Object.entries(itemForm).forEach(([key, value]) => {
+        if (editingItem?.offer_bogo && ["offer_active", "offer_price", "offer_label"].includes(key)) {
+          return;
+        }
         if (key === "offer_price") {
           formData.append(key, value ?? "");
           return;
@@ -827,6 +830,9 @@ export default function MenuManagement() {
                     )}
                   </div>
 
+                  {item.offer_active && item.offer_bogo && (
+                    <small>Buy 1 Get 1 Free</small>
+                  )}
                   <div className="menu-food-status-row">
                     <span
                       className={`menu-availability ${
@@ -1057,7 +1063,7 @@ export default function MenuManagement() {
                   Show on website
                 </label>
 
-                <label>
+                {!editingItem?.offer_bogo && <label>
                   <input
                     type="checkbox"
                     checked={itemForm.offer_active}
@@ -1069,10 +1075,13 @@ export default function MenuManagement() {
                     }
                   />
                   Enable offer price
-                </label>
+                </label>}
               </div>
 
-              {itemForm.offer_active && (
+              {editingItem?.offer_bogo && (
+                <p>Buy 1 Get 1 offer is managed in Offers &amp; Pricing.</p>
+              )}
+              {!editingItem?.offer_bogo && itemForm.offer_active && (
                 <div className="menu-form-two-columns">
                   <label>
                     Offer price (₹)

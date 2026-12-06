@@ -217,8 +217,11 @@ def calculate_order_price(
             original_price * quantity
         )
 
+        free_quantity = (
+            quantity // 2 if pricing["offer_source"] == "BOGO" else 0
+        )
         line_total = money(
-            selling_price * quantity
+            selling_price * (quantity - free_quantity)
         )
 
         line_savings = money(
@@ -236,6 +239,8 @@ def calculate_order_price(
 
             "quantity": quantity,
 
+            "free_quantity": free_quantity,
+
             "original_unit_price": original_price,
 
             "unit_price": selling_price,
@@ -246,13 +251,16 @@ def calculate_order_price(
 
             "savings_amount": line_savings,
 
-            "has_offer": pricing["has_offer"],
+            "has_offer": line_savings > ZERO,
 
             "offer_source": pricing["offer_source"],
 
             "offer_label": pricing["offer_label"],
 
-            "discount_percent": pricing["discount_percent"],
+            "discount_percent": (
+                money(line_savings * ONE_HUNDRED / original_line_total)
+                if original_line_total > ZERO else ZERO
+            ),
         })
 
 

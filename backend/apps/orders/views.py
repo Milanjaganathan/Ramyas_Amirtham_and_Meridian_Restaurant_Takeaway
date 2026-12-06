@@ -145,6 +145,8 @@ def cart_price_preview(request, slug):
 
             "quantity": line["quantity"],
 
+            "free_quantity": line["free_quantity"],
+
             "original_unit_price": str(
                 line["original_unit_price"]
             ),

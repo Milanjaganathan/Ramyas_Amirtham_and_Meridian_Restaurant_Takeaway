@@ -158,6 +158,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
             "sort_order",
             "is_active",
             "offer_active",
+            "offer_bogo",
             "offer_price",
             "offer_label",
             "created_at",
@@ -239,7 +240,19 @@ class MenuItemSerializer(serializers.ModelSerializer):
             self.instance.offer_price if self.instance else None,
         )
 
-        if offer_active and offer_price is None:
+        offer_bogo = attrs.get(
+            "offer_bogo",
+            self.instance.offer_bogo if self.instance else False,
+        )
+
+        if offer_bogo and (
+            offer_price is not None or price is None or price <= 0
+        ):
+            raise serializers.ValidationError({
+                "offer_bogo": "BOGO requires a positive original price and no special price."
+            })
+
+        if offer_active and not offer_bogo and offer_price is None:
             raise serializers.ValidationError({
                 "offer_price": "Enter an offer price when an offer is active."
             })
@@ -309,6 +322,7 @@ class PublicMenuItemSerializer(serializers.ModelSerializer):
             "availability",
             "is_popular",
             "offer_active",
+            "offer_bogo",
             "offer_price",
             "offer_label",
             "sort_order",
