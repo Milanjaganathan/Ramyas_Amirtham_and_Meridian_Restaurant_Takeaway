@@ -1,4 +1,3 @@
-
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -7,7 +6,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.dashboard.models import StaffProfile
 from apps.dashboard.permissions import (
-    IsAmirthamStaff,
+    active_restaurant_profiles,
     IsAmirthamOwner,
 )
 from apps.dashboard.serializers import (
@@ -29,25 +28,38 @@ class AmirthamTokenRefreshView(TokenRefreshView):
 
 
 class AmirthamMeView(APIView):
-    permission_classes = [IsAuthenticated, IsAmirthamStaff]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profile = StaffProfile.objects.select_related(
-            "restaurant"
-        ).get(
-            user=request.user,
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
-            is_active=True,
-        )
+        profiles = list(active_restaurant_profiles(request.user)
+            .select_related("restaurant").order_by("restaurant__slug"))
 
-        return Response({
+        if not profiles:
+            return Response(
+                {"detail": "No active restaurant access."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        restaurants = [
+            {
+                "slug": profile.restaurant.slug,
+                "name": profile.restaurant.name,
+                "role": profile.role,
+                "permissions": self.get_role_permissions(profile.role),
+            }
+            for profile in profiles
+        ]
+        default = restaurants[0]
+        response = Response({
             "username": request.user.username,
             "email": request.user.email,
-            "restaurant": profile.restaurant.name,
-            "role": profile.role,
-            "permissions": self.get_role_permissions(profile.role),
+            "restaurant": default["name"],
+            "role": default["role"],
+            "permissions": default["permissions"],
+            "restaurants": restaurants,
         })
+        response["Cache-Control"] = "no-store"
+        return response
 
     def get_role_permissions(self, role):
         role_permissions = {

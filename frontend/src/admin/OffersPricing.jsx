@@ -13,8 +13,6 @@ import "./MenuManagement.css";
 import CategoryOffers from "./CategoryOffers";
 import RestaurantOffers from "./RestaurantOffers";
 
-const BASE_URL = "/api/menu/items/";
-
 const currency = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -101,7 +99,8 @@ function hasOffer(item) {
   );
 }
 
-export default function OffersPricing() {
+export default function OffersPricing({ restaurantSlug, restaurantName }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}/items/`;
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -255,7 +254,7 @@ export default function OffersPricing() {
       <div className="menu-page-header">
         <div>
           <span className="menu-eyebrow">
-            AMIRTHAM WEBSITE
+            {restaurantName.toUpperCase()} WEBSITE
           </span>
 
           <h1>Offers & Pricing</h1>
@@ -315,9 +314,9 @@ export default function OffersPricing() {
         ))}
       </section>
 
-      <RestaurantOffers />
+      <RestaurantOffers restaurantSlug={restaurantSlug} restaurantName={restaurantName} />
 
-      <CategoryOffers />
+      <CategoryOffers restaurantSlug={restaurantSlug} />
 
       <section className="menu-items-panel">
         <div className="menu-panel-heading">
