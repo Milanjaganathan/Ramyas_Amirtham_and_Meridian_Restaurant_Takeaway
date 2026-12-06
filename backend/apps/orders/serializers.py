@@ -130,6 +130,14 @@ class OrderCreateSerializer(StrictSerializer):
         max_length=254,
     )
 
+    customer_address = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=500,
+        trim_whitespace=True,
+    )
+
     requested_collection_time = (
         serializers.DateTimeField(
             required=False,

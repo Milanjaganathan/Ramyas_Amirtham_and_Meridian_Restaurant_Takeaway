@@ -78,6 +78,14 @@ def validate_existing_order(
             "This order request key cannot be reused."
         )
 
+    if order.customer_address != validated_data.get(
+        "customer_address", ""
+    ):
+        raise IdempotencyConflict(
+            "This order request key cannot be reused "
+            "with a different address."
+        )
+
     customer_fields = (
         "customer_name",
         "customer_mobile",
@@ -356,6 +364,10 @@ def create_takeaway_order(validated_data):
         customer_email=validated_data[
             "customer_email"
         ],
+
+        customer_address=validated_data.get(
+            "customer_address", ""
+        ),
 
         requested_collection_time=validated_data[
             "requested_collection_time"
