@@ -4,6 +4,80 @@ import { authenticatedFetch } from "./auth";
 const labels = {AWAITING_CONFIRMATION:"Awaiting confirmation", ACCEPTED:"Confirmed", PREPARING:"Preparing", READY:"Ready for collection", COLLECTED:"Collected"};
 const dateTime = value => value ? new Date(value).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST" : "";
 
+function OrderFollowUp({ order }) {
+  const stages = [
+    "Received & Confirmation",
+    "Preparation & Follow-up",
+    "Ready, Payment & Collection",
+  ];
+
+  const current = {
+    AWAITING_CONFIRMATION: 0,
+    ACCEPTED: 1,
+    PREPARING: 1,
+    READY: 2,
+    COLLECTED: 3,
+  }[order.status];
+
+  if (current === undefined) return null;
+
+  const canCall =
+    current < 3 &&
+    /^\+91[6-9][0-9]{9}$/.test(order.customer_mobile || "");
+
+  const overdue =
+    current === 1 &&
+    order.ready_by &&
+    Date.parse(order.ready_by) < Date.now();
+
+  return (
+    <section aria-label="Order follow-up">
+      <strong>Order Follow-up</strong>
+
+      <ol style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "8px 24px",
+        paddingLeft: 22,
+        margin: "12px 0"
+      }}>
+        {stages.map((label, index) => (
+          <li
+            key={label}
+            aria-current={current === index ? "step" : undefined}
+            style={{
+              fontWeight: current === index ? 700 : 400
+            }}
+          >
+            {label}:
+            {" "}
+            {current > index
+              ? "Completed"
+              : current === index
+                ? "In progress"
+                : "Pending"}
+          </li>
+        ))}
+      </ol>
+
+      {overdue && (
+        <p role="status" style={{color: "#b91c1c"}}>
+          Estimated preparation time exceeded.
+          Please follow up.
+        </p>
+      )}
+
+      {canCall && (
+        <p>
+          <a href={"tel:" + order.customer_mobile}>
+            Call Customer
+          </a>
+        </p>
+      )}
+    </section>
+  );
+}
+
 function OrderCard({ order, busy, act }) {
   const [minutes, setMinutes] = useState("");
   const [payment, setPayment] = useState("");
@@ -18,6 +92,7 @@ function OrderCard({ order, busy, act }) {
     <div className="admin-order-items">{order.items.map((item,i) => <div key={i}><span>{item.quantity} × {item.name}</span><span>₹{item.line_total}</span></div>)}</div>
     <p>Subtotal ₹{order.subtotal} · Discount ₹{order.discount_amount} · GST ₹{order.gst_amount}</p>
     <p><strong>Payable ₹{order.total}</strong> · {order.payment_status === "RECEIVED" ? `Paid (${order.payment_mode})` : "Pay at counter"}</p>
+    <OrderFollowUp order={order} />
     <div className="admin-order-actions">
       {order.status === "AWAITING_CONFIRMATION" && !order.acknowledged && <button disabled={busy} onClick={() => act(order.id, {action:"ACKNOWLEDGE"})}>Acknowledge</button>}
       {order.status === "AWAITING_CONFIRMATION" && order.acknowledged && <form onSubmit={event => {event.preventDefault(); act(order.id, {action:"ACCEPT", prep_minutes:Number(minutes)});}}>

@@ -11,3 +11,46 @@
 .ramyas-brand-links a[aria-current="page"] { background: var(--foodee-lime); color: var(--foodee-ink); }
 .ramyas-brand-nav a:focus-visible { outline: 2px solid var(--foodee-blue); outline-offset: 3px; }
 .ramyas-route-loading { padding: 24px; text-align: center; }
+
+/* Ramyas header and active session correction */
+/* Keep the route switch available even while a restaurant is loading. */
+.ramyas-brand-nav {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+}
+.ramyas-brand-nav .ramyas-brand-name {
+  grid-column: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  background: #f7f7f7;
+  padding: 5px 9px;
+  border-radius: 10px;
+}
+.ramyas-hotel-logo {
+  display: block;
+  width: 115px;
+  height: 53px;
+  object-fit: contain;
+}
+.ramyas-brand-nav .ramyas-brand-links {
+  grid-column: 2;
+  justify-self: center;
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+@media(max-width: 600px) {
+  .ramyas-brand-nav {
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    gap: 6px;
+  }
+  .ramyas-brand-nav .ramyas-brand-name {padding: 3px 4px;}
+  .ramyas-hotel-logo {width: 74px;height: 34px;}
+}
+@media(max-width: 400px) {
+  .ramyas-brand-nav {grid-template-columns: 1fr;}
+  .ramyas-brand-nav .ramyas-brand-links {grid-column: 1;justify-self:center;}
+}
