@@ -2517,22 +2517,6 @@ body:has(.ramyas-brand-nav) {
   background: #f8f7f0;
   color: #162d23;
 }
-body:has(.ramyas-brand-nav) .ramyas-brand-nav {
-  background: #12382b;
-  color: #fff;
-  padding: 8px max(16px, calc((100% - 1230px) / 2));
-  gap: 8px;
-}
-body:has(.ramyas-brand-nav) .ramyas-brand-name { color: #e1ed83; }
-body:has(.ramyas-brand-nav) .ramyas-brand-links {
-  background: #ffffff12; padding: 3px; border-radius: 32px;
-}
-body:has(.ramyas-brand-nav) .ramyas-brand-links a {
-  border-radius: 30px; font-size: 13px; padding: 8px 16px;
-}
-body:has(.ramyas-brand-nav) .ramyas-brand-links a[aria-current="page"] {
-  background: #e1ed83; color: #12382b;
-}
 body:has(.ramyas-brand-nav) .site-header {
   height: 84px; background: #f8f7f0; border-color: #e2e5d9;
 }
@@ -2664,8 +2648,6 @@ body:has(.ramyas-brand-nav) .footer-bottom { background: #12382b; }
   body:has(.ramyas-brand-nav) .popular-session-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 600px) {
-  body:has(.ramyas-brand-nav) .ramyas-brand-nav { justify-content: center; }
-  body:has(.ramyas-brand-nav) .ramyas-brand-links a { padding: 7px 12px; font-size: 12px; }
   body:has(.ramyas-brand-nav) .site-header { height: auto; min-height: 80px; }
   body:has(.ramyas-brand-nav) .header-inner { min-height: 80px; padding: 8px 14px; grid-template-columns: 28px minmax(0,1fr) auto; }
   body:has(.ramyas-brand-nav) .brand { min-width: 0; flex-wrap: wrap; gap: 3px; }
@@ -2713,7 +2695,7 @@ body:has(.ramyas-brand-nav) .site-header {
 }
 body:has(.ramyas-brand-nav) .header-inner {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
   min-height: 72px;
   padding: 8px clamp(14px, 3vw, 32px);
   gap: 10px;
@@ -2730,6 +2712,7 @@ body:has(.ramyas-brand-nav) .header-inner .brand-logo {
   object-position: left center;
 }
 body:has(.ramyas-brand-nav) .header-right {
+  grid-column: 3;
   justify-content: flex-end;
   max-width: none;
 }
@@ -2743,8 +2726,18 @@ body:has(.ramyas-brand-nav) .popular-session-tab.active {
   min-width: 0;
   cursor: default;
 }
+@media(max-width:700px) {
+  body:has(.ramyas-brand-nav) .header-inner {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-rows: auto auto;
+    min-height: 0;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  body:has(.ramyas-brand-nav) .header-right {grid-column:2;grid-row:1;}
+  body:has(.ramyas-brand-nav) .header-inner > .ramyas-brand-nav {grid-column:1/-1;grid-row:2;justify-self:stretch;}
+}
 @media(max-width:600px) {
-  body:has(.ramyas-brand-nav) .header-inner {min-height: 62px;gap:6px;}
   body:has(.ramyas-brand-nav) .header-inner .brand-logo {width: clamp(106px, 34vw, 145px);height: 46px;}
   body:has(.ramyas-brand-nav) .header-right {gap: 5px;flex-wrap:wrap;}
   body:has(.ramyas-brand-nav) .popular-session-tab.active {flex:1 1 100%;}
