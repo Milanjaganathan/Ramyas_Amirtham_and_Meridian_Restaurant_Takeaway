@@ -21,20 +21,32 @@ from apps.menu.serializers import (
     PublicMenuCategorySerializer,
     RestaurantWebsiteOfferSerializer,
 )
-from apps.dashboard.permissions import IsAmirthamStaff
+from apps.dashboard.permissions import IsRestaurantStaff
 
 
-def get_amirtham_restaurant():
+def get_amirtham_restaurant(restaurant_slug="amirtham"):
     return get_object_or_404(
         Restaurant,
-        slug="amirtham",
+        slug=restaurant_slug,
         is_active=True,
     )
 
 
-class AmirthamAdminPermissionMixin:
-    permission_classes = [IsAuthenticated, IsAmirthamStaff]
+class RestaurantAdminPermissionMixin:
+    permission_classes = [IsAuthenticated, IsRestaurantStaff]
     parser_classes = [JSONParser, FormParser, MultiPartParser]
+
+    def get_restaurant(self):
+        if not hasattr(self, "_restaurant"):
+            self._restaurant = get_amirtham_restaurant(
+                self.kwargs.get("restaurant_slug", "amirtham")
+            )
+        return self._restaurant
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["restaurant"] = self.get_restaurant()
+        return context
 
 
 # -------------------------
@@ -42,28 +54,22 @@ class AmirthamAdminPermissionMixin:
 # -------------------------
 
 class MenuCategoryListCreateView(
-    AmirthamAdminPermissionMixin,
+    RestaurantAdminPermissionMixin,
     generics.ListCreateAPIView,
 ):
     serializer_class = MenuCategorySerializer
 
     def get_queryset(self):
         return MenuCategory.objects.filter(
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
+            restaurant=self.get_restaurant(),
         ).order_by("sort_order", "name")
 
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        context["restaurant"] = get_amirtham_restaurant()
-        return context
-
     def perform_create(self, serializer):
-        serializer.save(restaurant=get_amirtham_restaurant())
+        serializer.save(restaurant=self.get_restaurant())
 
 
 class MenuCategoryDetailView(
-    AmirthamAdminPermissionMixin,
+    RestaurantAdminPermissionMixin,
     generics.RetrieveUpdateDestroyAPIView,
 ):
     serializer_class = MenuCategorySerializer
@@ -71,14 +77,8 @@ class MenuCategoryDetailView(
 
     def get_queryset(self):
         return MenuCategory.objects.filter(
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
+            restaurant=self.get_restaurant(),
         )
-
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        context["restaurant"] = get_amirtham_restaurant()
-        return context
 
     def perform_destroy(self, instance):
         if instance.items.exists():
@@ -99,15 +99,15 @@ class MenuCategoryDetailView(
 # -------------------------
 
 class MenuItemListCreateView(
-    AmirthamAdminPermissionMixin,
+    RestaurantAdminPermissionMixin,
     generics.ListCreateAPIView,
 ):
     serializer_class = MenuItemSerializer
 
     def get_queryset(self):
         queryset = MenuItem.objects.filter(
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
+            restaurant=self.get_restaurant(),
+            category__restaurant=self.get_restaurant(),
         ).select_related("category").order_by(
             "category__sort_order",
             "sort_order",
@@ -122,11 +122,11 @@ class MenuItemListCreateView(
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(restaurant=get_amirtham_restaurant())
+        serializer.save(restaurant=self.get_restaurant())
 
 
 class MenuItemDetailView(
-    AmirthamAdminPermissionMixin,
+    RestaurantAdminPermissionMixin,
     generics.RetrieveUpdateDestroyAPIView,
 ):
     serializer_class = MenuItemSerializer
@@ -134,8 +134,8 @@ class MenuItemDetailView(
 
     def get_queryset(self):
         return MenuItem.objects.filter(
-            restaurant__slug="amirtham",
-            restaurant__is_active=True,
+            restaurant=self.get_restaurant(),
+            category__restaurant=self.get_restaurant(),
         ).select_related("category")
 
 
@@ -146,8 +146,12 @@ class MenuItemDetailView(
 class PublicAmirthamMenuView(APIView):
     permission_classes = [AllowAny]
 
-    def get(self, request):
-        restaurant = get_amirtham_restaurant()
+    def get(self, request, restaurant_slug="amirtham"):
+        restaurant = get_object_or_404(
+            Restaurant,
+            slug=restaurant_slug,
+            is_active=True,
+        )
 
         categories = MenuCategory.objects.filter(
             restaurant=restaurant,
@@ -192,6 +196,7 @@ class PublicAmirthamMenuView(APIView):
                 "description": restaurant.description,
 
                 "veg_type": restaurant.veg_type,
+                "accepting_orders": restaurant.accepting_orders,
 
                 "logo": (
                     request.build_absolute_uri(
@@ -269,12 +274,12 @@ class PublicAmirthamMenuView(APIView):
 # -------------------------
 
 class RestaurantWebsiteOfferView(
-    AmirthamAdminPermissionMixin,
+    RestaurantAdminPermissionMixin,
     APIView,
 ):
 
-    def get(self, request):
-        restaurant = get_amirtham_restaurant()
+    def get(self, request, *args, **kwargs):
+        restaurant = self.get_restaurant()
 
         serializer = RestaurantWebsiteOfferSerializer(
             restaurant,
@@ -283,8 +288,8 @@ class RestaurantWebsiteOfferView(
 
         return Response(serializer.data)
 
-    def patch(self, request):
-        restaurant = get_amirtham_restaurant()
+    def patch(self, request, *args, **kwargs):
+        restaurant = self.get_restaurant()
 
         serializer = RestaurantWebsiteOfferSerializer(
             restaurant,

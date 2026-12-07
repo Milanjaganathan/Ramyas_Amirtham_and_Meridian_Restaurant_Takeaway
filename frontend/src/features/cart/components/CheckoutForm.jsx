@@ -11,7 +11,7 @@ import {
 const INITIAL_FORM = {
   name: "",
   mobile: "",
-  email: "",
+  address: "",
   collectionType: "ASAP",
   collectionTime: "",
   notes: "",
@@ -71,7 +71,7 @@ export default function CheckoutForm({
 
     const mobile = form.mobile.trim();
 
-    const email = form.email.trim();
+    const address = form.address.trim();
 
     if (
       name.length < 2 ||
@@ -86,15 +86,9 @@ export default function CheckoutForm({
         "Enter a valid 10-digit Indian mobile number.";
     }
 
-    if (
-      email &&
-      (
-        email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      )
-    ) {
-      nextErrors.email =
-        "Please enter a valid email address.";
+    if (address.length > 500) {
+      nextErrors.address =
+        "Address must be within 500 characters.";
     }
 
     let collectionTime = null;
@@ -144,7 +138,7 @@ export default function CheckoutForm({
 
       customer_mobile: `+91${mobile}`,
 
-      customer_email: email,
+      customer_address: address,
 
       requested_collection_time:
         collectionTime,
@@ -261,31 +255,31 @@ export default function CheckoutForm({
           </div>
 
           <div className="checkout-field">
-            <label htmlFor="checkout-email">
-              Email (Optional)
+            <label htmlFor="checkout-address">
+              Address (Optional)
             </label>
 
             <input
-              id="checkout-email"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              value={form.email}
-              placeholder="Enter your email"
+              id="checkout-address"
+              type="text"
+              autoComplete="street-address"
+              maxLength={500}
+              value={form.address}
+              placeholder="Enter your address"
               aria-invalid={
-                Boolean(errors.email)
+                Boolean(errors.address)
               }
               onChange={(event) =>
                 updateField(
-                  "email",
+                  "address",
                   event.target.value
                 )
               }
             />
 
-            {errors.email && (
+            {errors.address && (
               <small role="alert">
-                {errors.email}
+                {errors.address}
               </small>
             )}
           </div>

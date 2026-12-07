@@ -4,6 +4,7 @@ from rest_framework import serializers
 from apps.menu.models import MenuCategory, MenuItem
 from apps.restaurants.models import Restaurant
 from apps.menu.website_pricing import resolve_website_price
+from apps.menu.availability import is_session_active
 
 
 class MenuCategorySerializer(serializers.ModelSerializer):
@@ -17,6 +18,8 @@ class MenuCategorySerializer(serializers.ModelSerializer):
             "sort_order",
             "is_active",
             "item_count",
+            "available_from",
+            "available_to",
             "offer_active",
             "offer_type",
             "offer_value",
@@ -65,6 +68,13 @@ class MenuCategorySerializer(serializers.ModelSerializer):
 
         errors = {}
 
+        session_start = current_value("available_from")
+        session_end = current_value("available_to")
+        if (session_start is None) != (session_end is None):
+            errors["available_to"] = "Set both session times or leave both empty."
+        elif session_start is not None and session_start == session_end:
+            errors["available_to"] = "Session start and end must differ."
+
         if offer_value < 0:
             errors["offer_value"] = (
                 "Discount cannot be negative."
@@ -105,7 +115,7 @@ class MenuCategorySerializer(serializers.ModelSerializer):
         return attrs
 
     def get_item_count(self, obj):
-        return obj.items.count()
+        return obj.items.filter(restaurant_id=obj.restaurant_id).count()
 
     def validate_name(self, value):
         restaurant = self.context.get("restaurant")
@@ -182,15 +192,38 @@ class MenuItemSerializer(serializers.ModelSerializer):
         value.seek(0)
         return value
 
-    def validate_category(self, value):
-        if value.restaurant.slug != "amirtham":
-            raise serializers.ValidationError(
-                "Select an Amirtham category."
-            )
+    def get_fields(self):
+        fields = super().get_fields()
+        restaurant = self.context.get("restaurant")
+        fields["category"].queryset = (
+            MenuCategory.objects.filter(restaurant=restaurant)
+            if restaurant is not None else MenuCategory.objects.none()
+        )
+        return fields
 
+    def validate_category(self, value):
+        restaurant = self.context.get("restaurant")
+        if restaurant is None or value.restaurant_id != restaurant.pk:
+            raise serializers.ValidationError(
+                "Select a category from this restaurant."
+            )
         return value
 
     def validate(self, attrs):
+        restaurant = self.context.get("restaurant")
+        category = attrs.get(
+            "category", self.instance.category if self.instance else None
+        )
+        if (
+            restaurant is None
+            or category is None
+            or category.restaurant_id != restaurant.pk
+            or (self.instance is not None and self.instance.restaurant_id != restaurant.pk)
+        ):
+            raise serializers.ValidationError({
+                "category": "Invalid restaurant category."
+            })
+
         price = attrs.get(
             "price",
             self.instance.price if self.instance else None,
@@ -225,6 +258,19 @@ class MenuItemSerializer(serializers.ModelSerializer):
 
 class PublicMenuItemSerializer(serializers.ModelSerializer):
     pricing = serializers.SerializerMethodField()
+    availability = serializers.SerializerMethodField()
+
+    def get_availability(self, obj):
+        if obj.availability != "AVAILABLE":
+            return obj.availability
+        restaurant = self.context.get("restaurant")
+        if (
+            restaurant is None
+            or not restaurant.accepting_orders
+            or not is_session_active(obj.category, self.context.get("pricing_now"))
+        ):
+            return "TEMP_UNAVAILABLE"
+        return obj.availability
 
     def get_pricing(self, obj):
         result = resolve_website_price(
@@ -272,6 +318,10 @@ class PublicMenuItemSerializer(serializers.ModelSerializer):
 
 class PublicMenuCategorySerializer(serializers.ModelSerializer):
     items = PublicMenuItemSerializer(many=True, read_only=True)
+    session_active = serializers.SerializerMethodField()
+
+    def get_session_active(self, obj):
+        return is_session_active(obj, self.context.get("pricing_now"))
 
     class Meta:
         model = MenuCategory
@@ -279,6 +329,9 @@ class PublicMenuCategorySerializer(serializers.ModelSerializer):
             "id",
             "name",
             "sort_order",
+            "available_from",
+            "available_to",
+            "session_active",
             "items",
         ]
 

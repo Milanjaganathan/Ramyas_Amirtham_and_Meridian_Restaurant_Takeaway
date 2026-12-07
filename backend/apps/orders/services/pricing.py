@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.menu.models import MenuItem
+from apps.menu.availability import is_session_active
 
 from apps.menu.website_pricing import (
     money,
@@ -186,6 +187,11 @@ def calculate_order_price(
         if item.availability != "AVAILABLE":
             raise ValidationError(
                 f"{item.name} is currently unavailable."
+            )
+
+        if not is_session_active(item.category, pricing_now):
+            raise ValidationError(
+                f"{item.name} is outside its available session."
             )
 
         pricing = resolve_website_price(

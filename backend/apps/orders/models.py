@@ -60,6 +60,11 @@ class Order(models.Model):
     customer_name = models.CharField(max_length=150)
     customer_mobile = models.CharField(max_length=16)
     customer_email = models.EmailField(blank=True, default="")
+    customer_address = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
     notes = models.TextField(blank=True, default="")
     whatsapp_consent = models.BooleanField(default=False)
 
