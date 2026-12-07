@@ -58,7 +58,7 @@ function Header({ restaurant }) {
   const address = restaurant.address || "Trichy";
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-restaurant={restaurant.slug}>
       <div className="header-inner">
         <a href="#home" className="brand" aria-label={`${restaurant.name} home`}>
           <img
@@ -132,11 +132,11 @@ function Hero({ restaurant, previewImage }) {
 
         <span className="eyebrow">
           {restaurant.slug === "amirtham" ? <Leaf size={15} /> : <Utensils size={15} />}
-          Freshly prepared • Ramyas
+          {restaurant.slug === "meridian" ? "Welcome to Meridian • Multi-cuisine" : "Freshly prepared • Ramyas"}
         </span>
 
         <h1>
-          {restaurant.hero_title || "Taste the Best"}
+          {restaurant.hero_title || (restaurant.slug === "meridian" ? "A World of Flavours Awaits" : "Taste the Best")}
         </h1>
 
         <p>
@@ -1167,7 +1167,7 @@ function Footer({ restaurant }) {
   ).trim();
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" data-restaurant={restaurant.slug}>
       <div className="footer-main">
         <div className="footer-detail">
           <MapPin size={23} />
@@ -1463,7 +1463,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
       
 
-      <main>
+      <main data-restaurant={restaurantSlug}>
         <Hero restaurant={restaurant} previewImage={previewImage} />
 
         {(order.pending || order.receipt) && <div className="customer-sync-warning" role="status">

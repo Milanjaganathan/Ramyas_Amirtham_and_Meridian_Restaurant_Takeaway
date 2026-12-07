@@ -1,91 +1,19 @@
 import { useEffect, useState } from "react";
 import { lookupOrder } from "../hooks/useOrderSubmission";
 
-const labels = {PLACED:"Order received", AWAITING_CONFIRMATION:"Awaiting restaurant confirmation", ACCEPTED:"Order confirmed", PREPARING:"Preparing your food", READY:"Ready for collection", COLLECTED:"Collected", REJECTED:"Order rejected", CANCELLED:"Order cancelled", UNCONFIRMED:"Not confirmed", NO_SHOW:"Not collected"};
+const labels = {PLACED:"Order Received", AWAITING_CONFIRMATION:"Order Received", ACCEPTED:"Order Accepted", PREPARING:"Order Accepted — Preparing Your Food", READY:"Ready for Pickup", COLLECTED:"Order Collected", REJECTED:"Order rejected", CANCELLED:"Order Cancelled", UNCONFIRMED:"Order Not Confirmed", NO_SHOW:"Order Not Collected"};
 const terminal = new Set(["COLLECTED", "REJECTED", "CANCELLED", "NO_SHOW"]);
 function CustomerOrderProgress({ status }) {
-  const stages = [
-    "Order Received & Confirmation",
-    "Food Preparation",
-    "Ready & Collection",
-  ];
-
-  const current = {
-    PLACED: 0,
-    AWAITING_CONFIRMATION: 0,
-    ACCEPTED: 1,
-    PREPARING: 1,
-    READY: 2,
-    COLLECTED: 3,
-  }[status];
-
-  if (current === undefined) return null;
-
-  return (
-    <ol
-      aria-label="Order tracking progress"
-      style={{
-        listStyle: "none",
-        padding: 0,
-        margin: "16px 0",
-        display: "grid",
-        gap: 10
-      }}
-    >
-      {stages.map((label, index) => {
-        const completed = current > index;
-        const active = current === index;
-
-        return (
-          <li
-            key={label}
-            aria-current={active ? "step" : undefined}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: 12,
-              border: "1px solid #dce4d7",
-              borderRadius: 10,
-              background: completed
-                ? "#edf4df"
-                : active ? "#f0f8fb" : "#ffffff"
-            }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                display: "grid",
-                placeItems: "center",
-                width: 30,
-                height: 30,
-                flexShrink: 0,
-                borderRadius: "50%",
-                background: completed
-                  ? "#a6ce39"
-                  : active ? "#00749b" : "#e5e7eb",
-                color: active ? "#fff" : "#252525",
-                fontWeight: 700
-              }}
-            >
-              {completed ? "?" : index + 1}
-            </span>
-
-            <div>
-              <strong>{label}</strong>
-              <div style={{fontSize: 12}}>
-                {completed
-                  ? "Completed"
-                  : active
-                    ? "In progress"
-                    : "Pending"}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  const completed = {PLACED:1, AWAITING_CONFIRMATION:1, ACCEPTED:2, PREPARING:2, READY:3, COLLECTED:3}[status];
+  if (!completed) return null;
+  const stages = ["Order Received", "Order Accepted", "Ready for Pickup"];
+  const details = ["Your order has reached the restaurant.", "The restaurant has confirmed your order.", "Your food is ready to collect."];
+  return <ol className="customer-order-progress" aria-label="Order tracking progress">
+    {stages.map((label, i) => <li key={label} data-complete={i < completed ? "yes" : "no"} aria-current={i === completed - 1 && status !== "COLLECTED" ? "step" : undefined}>
+      <span aria-hidden="true">{i < completed ? "✓" : i + 1}</span>
+      <div><strong>{label}</strong><small>{i < completed ? details[i] : "Pending"}</small></div>
+    </li>)}
+  </ol>;
 }
 
 export default function OrderReceipt({ receipt }) {
@@ -115,9 +43,11 @@ export default function OrderReceipt({ receipt }) {
     <h2>{labels[current.status] || current.status}</h2>
     <CustomerOrderProgress status={current.status} />
     <p>Order ID: <strong>{current.order_code}</strong></p>
-    <p>Amount: ₹{current.total}</p>
-    <p>{current.payment_status === "RECEIVED" ? "Payment received" : "Pay at the restaurant counter"}</p>
-    {current.ready_by && <p>Estimated collection: {new Date(current.ready_by).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"})} IST</p>}
+      <p>Amount: ₹{current.total}</p>
+      <p>{current.payment_status === "RECEIVED" ? "Payment received" : "Pay at the restaurant counter"}</p>
+      {current.ready_by && ["ACCEPTED", "PREPARING"].includes(current.status) && <div className="customer-pickup-estimate"><strong>Estimated pickup time</strong><p>{new Date(current.ready_by).toLocaleString("en-IN", {timeZone:"Asia/Kolkata", day:"numeric", month:"short", hour:"numeric", minute:"2-digit"})} IST</p>{Number(current.prep_minutes) > 0 && <small>Approximately {current.prep_minutes} minutes preparation time from confirmation. This is an estimate, not a countdown.</small>}</div>}
+      {current.status === "READY" && <p>Your food is ready. Please collect it at the restaurant counter.</p>}
+
     {current.status === "AWAITING_CONFIRMATION" && <p>Your order has been saved. Please wait for restaurant confirmation before collecting.</p>}
     {error && <p role="alert" className="cart-warning">{error} Showing last known status.</p>}
     {!finished && <p className="cart-note">Keep this page open to see order updates.</p>}
