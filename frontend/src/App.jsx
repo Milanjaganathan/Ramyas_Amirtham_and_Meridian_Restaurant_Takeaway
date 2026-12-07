@@ -41,6 +41,7 @@ import {
 
 import useRestaurant from "./features/restaurant/hooks/useRestaurant";
 
+import PromotionalPopup from "./features/restaurant/components/PromotionalPopup";
 import "./App.css";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
@@ -1490,6 +1491,11 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
       <main>
         <Hero restaurant={restaurant} previewImage={previewImage} />
+        <PromotionalPopup
+          restaurantSlug={restaurantSlug}
+          promotion={restaurant.promotion}
+          blocked={showCart || Boolean(order.pending) || Boolean(refreshError) || restaurant.accepting_orders !== true || allItems.length === 0}
+        />
 
         {(order.pending || order.receipt) && <div className="customer-sync-warning" role="status">
           <span>{order.pending ? "Previous order requires verification." : `Last order: ${order.receipt.order_code}`}</span>
