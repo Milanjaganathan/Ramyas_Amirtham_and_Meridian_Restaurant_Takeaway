@@ -1,18 +1,20 @@
 import "./PromotionalPopup.css";
 import { useEffect, useId, useRef } from "react";
 
-function PromotionDialog({ title, amount }) {
+function PromotionDialog({ title, amount, blocked }) {
   const dialogRef = useRef(null);
   const titleId = useId();
+  const shownRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
 
-    if (!dialog) return;
+    if (!dialog || blocked || shownRef.current || typeof dialog.showModal !== "function") return;
 
     const timer = window.setTimeout(() => {
       if (dialog.isConnected && !dialog.open) {
         dialog.showModal();
+        shownRef.current = true;
       }
     }, 5000);
 
@@ -20,17 +22,21 @@ function PromotionDialog({ title, amount }) {
       window.clearTimeout(timer);
       if (dialog.open) dialog.close();
     };
-  }, []);
+  }, [blocked]);
 
   return (
     <dialog className="restaurant-promotion-dialog" ref={dialogRef} aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       {amount && <p>{amount} OFF</p>}
+      <small>Applicable to eligible items only.</small>
 
       <button
         type="button"
         className="primary-button"
-        onClick={() => dialogRef.current?.close()}
+        onClick={() => {
+          dialogRef.current?.close();
+          document.getElementById("menu")?.scrollIntoView({ block: "start" });
+        }}
       >
         Explore Menu
       </button>
@@ -41,6 +47,7 @@ function PromotionDialog({ title, amount }) {
 export default function PromotionalPopup({
   restaurantSlug,
   promotion,
+  blocked = false,
 }) {
   if (!restaurantSlug || promotion?.active !== true) {
     return null;
@@ -75,6 +82,7 @@ export default function PromotionalPopup({
       ])}
       title={title}
       amount={amount}
+      blocked={blocked}
     />
   );
 }
