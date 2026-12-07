@@ -1,4 +1,3 @@
-
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -21,7 +20,7 @@ from apps.menu.serializers import (
     PublicMenuCategorySerializer,
     RestaurantWebsiteOfferSerializer,
 )
-from apps.dashboard.permissions import IsRestaurantStaff
+from apps.dashboard.permissions import IsRestaurantMenuManager
 
 
 def get_amirtham_restaurant(restaurant_slug="amirtham"):
@@ -33,7 +32,7 @@ def get_amirtham_restaurant(restaurant_slug="amirtham"):
 
 
 class RestaurantAdminPermissionMixin:
-    permission_classes = [IsAuthenticated, IsRestaurantStaff]
+    permission_classes = [IsAuthenticated, IsRestaurantMenuManager]
     parser_classes = [JSONParser, FormParser, MultiPartParser]
 
     def get_restaurant(self):

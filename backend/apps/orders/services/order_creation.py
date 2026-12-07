@@ -1,3 +1,5 @@
+import re
+
 from django.db import transaction
 from django.core.exceptions import ValidationError
 
@@ -152,9 +154,9 @@ def generate_next_order_code(restaurant):
 
     prefix = restaurant.code_prefix
 
-    if prefix != "AMR":
+    if not re.fullmatch(r"[A-Z]{3}", prefix) or (restaurant.slug == "amirtham" and prefix != "AMR"):
         raise OrderCounterError(
-            "Invalid Amirtham order code configuration."
+            "Invalid restaurant order code configuration."
         )
 
     while counter < MAX_ORDER_COUNTER:
@@ -246,9 +248,9 @@ def lock_menu_records(
 
 
 @transaction.atomic
-def create_takeaway_order(validated_data):
+def create_takeaway_order(validated_data, restaurant_slug="amirtham"):
     """
-    Create one authoritative Amirtham takeaway order.
+    Create one authoritative restaurant-scoped takeaway order.
 
     Input must originate from a successfully validated
     OrderCreateSerializer.
@@ -260,16 +262,19 @@ def create_takeaway_order(validated_data):
     database transaction.
     """
 
+    if restaurant_slug not in ("amirtham", "meridian"):
+        raise RestaurantUnavailable("Restaurant not found.")
+
     try:
         restaurant = (
             Restaurant.objects
             .select_for_update()
-            .get(slug="amirtham")
+            .get(slug=restaurant_slug)
         )
 
     except Restaurant.DoesNotExist:
         raise RestaurantUnavailable(
-            "Amirtham is currently unavailable."
+            "Restaurant is currently unavailable."
         )
 
     idempotency_key = validated_data[
@@ -300,12 +305,12 @@ def create_takeaway_order(validated_data):
 
     if not restaurant.is_active:
         raise RestaurantUnavailable(
-            "Amirtham is currently unavailable."
+            "Restaurant is currently unavailable."
         )
 
     if not restaurant.accepting_orders:
         raise RestaurantUnavailable(
-            "Amirtham is not accepting orders right now."
+            "Restaurant is not accepting orders right now."
         )
 
     validate_new_order_pickup_time(
@@ -430,13 +435,25 @@ def create_takeaway_order(validated_data):
                     "unit_price"
                 ],
 
-                quantity=line["quantity"],
+                quantity=line["quantity"] - line["free_quantity"],
 
                 line_total=line[
                     "line_total"
                 ],
             )
         )
+
+        if line["free_quantity"]:
+            order_items.append(
+                OrderItem(
+                    order=order,
+                    menu_item=line["menu_item"],
+                    name_snapshot=f'{line["name"]} (Free)',
+                    unit_price_snapshot=0,
+                    quantity=line["free_quantity"],
+                    line_total=0,
+                )
+            )
 
     OrderItem.objects.bulk_create(
         order_items

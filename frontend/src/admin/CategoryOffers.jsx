@@ -9,8 +9,6 @@ import {
 
 import { authenticatedFetch } from "./auth";
 
-const BASE_URL = "/api/menu/categories/";
-
 const EMPTY_FORM = {
   offer_active: false,
   offer_type: "PERCENTAGE",
@@ -107,7 +105,8 @@ function getOfferStatus(category) {
   return "Active";
 }
 
-export default function CategoryOffers() {
+export default function CategoryOffers({ restaurantSlug }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}/categories/`;
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

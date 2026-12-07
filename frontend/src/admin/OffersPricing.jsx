@@ -13,8 +13,6 @@ import "./MenuManagement.css";
 import CategoryOffers from "./CategoryOffers";
 import RestaurantOffers from "./RestaurantOffers";
 
-const BASE_URL = "/api/menu/items/";
-
 const currency = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -45,16 +43,64 @@ async function request(url, options = {}) {
   return data;
 }
 
+function toPaise(value) {
+  const text = String(value ?? "").trim();
+
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(text)) {
+    return null;
+  }
+
+  const amount = Math.round(Number(text) * 100);
+
+  return Number.isSafeInteger(amount) &&
+    amount >= 0 &&
+    amount <= 9999999999
+    ? amount
+    : null;
+}
+
+function calculateOfferPrice(original, input, type) {
+  const price = toPaise(original);
+  const value = toPaise(input);
+
+  if (price === null || value === null) {
+    return "";
+  }
+
+  let sellingPrice;
+
+  if (type === "PRICE") {
+    if (value > price) return "";
+    sellingPrice = value;
+  } else if (type === "FIXED") {
+    if (value <= 0 || value > price) return "";
+    sellingPrice = price - value;
+  } else if (type === "PERCENTAGE") {
+    if (value <= 0 || value > 10000) return "";
+
+    sellingPrice = Math.round(
+      price * (10000 - value) / 10000
+    );
+  } else {
+    return "";
+  }
+
+  return (sellingPrice / 100).toFixed(2);
+}
+
 function hasOffer(item) {
   return (
     item.offer_active &&
-    item.offer_price !== null &&
-    item.offer_price !== "" &&
-    item.offer_price !== undefined
+    (item.offer_bogo === true || (
+      item.offer_price !== null &&
+      item.offer_price !== "" &&
+      item.offer_price !== undefined
+    ))
   );
 }
 
-export default function OffersPricing() {
+export default function OffersPricing({ restaurantSlug, restaurantName }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}/items/`;
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -66,7 +112,14 @@ export default function OffersPricing() {
   const [success, setSuccess] = useState("");
 
   const [editing, setEditing] = useState(null);
-  const [offerPrice, setOfferPrice] = useState("");
+  const [offerInput, setOfferPrice] = useState("");
+  const [offerType, setOfferType] = useState("PRICE");
+
+  const offerPrice = calculateOfferPrice(
+    editing?.price,
+    offerInput,
+    offerType
+  );
   const [offerLabel, setOfferLabel] = useState("");
   const [offerActive, setOfferActive] = useState(true);
 
@@ -119,6 +172,7 @@ export default function OffersPricing() {
     setError("");
     setSuccess("");
     setEditing(item);
+    setOfferType(item.offer_bogo ? "BOGO" : "PRICE");
     setOfferPrice(item.offer_price ?? "");
     setOfferLabel(item.offer_label || "");
     setOfferActive(true);
@@ -140,7 +194,7 @@ export default function OffersPricing() {
     setSuccess("");
 
     if (
-      offerActive &&
+      offerActive && offerType !== "BOGO" &&
       (
         offerPrice.trim() === "" ||
         !Number.isFinite(Number(offerPrice)) ||
@@ -149,8 +203,13 @@ export default function OffersPricing() {
       )
     ) {
       setError(
-        "Enter a valid offer price not exceeding the original price."
+        "Enter a valid selling price or discount within the permitted range."
       );
+      return;
+    }
+
+    if (offerActive && offerType === "BOGO" && !(Number(editing.price) > 0)) {
+      setError("BOGO requires a positive original price.");
       return;
     }
 
@@ -161,8 +220,11 @@ export default function OffersPricing() {
         method: "PATCH",
         body: JSON.stringify({
           offer_active: offerActive,
-          offer_price: offerActive ? offerPrice : null,
-          offer_label: offerActive ? offerLabel.trim() : "",
+          offer_bogo: offerActive && offerType === "BOGO",
+          offer_price: offerActive && offerType !== "BOGO" ? offerPrice : null,
+          offer_label: offerActive
+            ? (offerType === "BOGO" ? "Buy 1 Get 1 Free" : offerLabel.trim())
+            : "",
         }),
       });
 
@@ -192,7 +254,7 @@ export default function OffersPricing() {
       <div className="menu-page-header">
         <div>
           <span className="menu-eyebrow">
-            AMIRTHAM WEBSITE
+            {restaurantName.toUpperCase()} WEBSITE
           </span>
 
           <h1>Offers & Pricing</h1>
@@ -252,9 +314,9 @@ export default function OffersPricing() {
         ))}
       </section>
 
-      <RestaurantOffers />
+      <RestaurantOffers restaurantSlug={restaurantSlug} restaurantName={restaurantName} />
 
-      <CategoryOffers />
+      <CategoryOffers restaurantSlug={restaurantSlug} />
 
       <section className="menu-items-panel">
         <div className="menu-panel-heading">
@@ -319,7 +381,7 @@ export default function OffersPricing() {
                   </p>
 
                   <div className="menu-food-price">
-                    {hasOffer(item) ? (
+                    {hasOffer(item) && !item.offer_bogo ? (
                       <>
                         <strong>
                           {currency(item.offer_price)}
@@ -336,7 +398,7 @@ export default function OffersPricing() {
 
                   <p>
                     {hasOffer(item)
-                      ? item.offer_label || "Special Offer"
+                      ? (item.offer_bogo ? "Buy 1 Get 1 Free" : item.offer_label || "Special Offer")
                       : "No active offer"}
                   </p>
 
@@ -440,20 +502,72 @@ export default function OffersPricing() {
               {offerActive ? (
                 <>
                   <label>
-                    Offer price (INR)
+                    Offer type
+
+                    <select
+                      value={offerType}
+                      disabled={saving}
+                      onChange={(event) => {
+                        setOfferType(event.target.value);
+                        setOfferPrice("");
+                        if (offerType === "BOGO") setOfferLabel("");
+                      }}
+                    >
+                      <option value="PRICE">
+                        Special selling price
+                      </option>
+                      <option value="FIXED">
+                        Fixed amount discount (INR)
+                      </option>
+                      <option value="PERCENTAGE">
+                        Percentage discount (%)
+                      </option>
+                      <option value="BOGO">Buy 1 Get 1 Free</option>
+                    </select>
+                  </label>
+
+                  {offerType === "BOGO" ? (
+                    <div className="menu-alert menu-alert-success">
+                      For every 2 quantities selected, charge for 1.
+                      Other offers do not stack.
+                    </div>
+                  ) : (
+                  <>
+                  <label>
+                    {offerType === "PRICE"
+                      ? "Offer price (INR)"
+                      : offerType === "FIXED"
+                        ? "Discount amount (INR)"
+                        : "Discount percentage (%)"}
 
                     <input
                       type="number"
-                      min="0"
-                      max={editing.price}
+                      min={offerType === "PRICE" ? "0" : "0.01"}
+                      max={
+                        offerType === "PERCENTAGE"
+                          ? 100
+                          : editing.price
+                      }
                       step="0.01"
-                      value={offerPrice}
+                      value={offerInput}
+                      disabled={saving}
                       onChange={(event) =>
                         setOfferPrice(event.target.value)
                       }
                       required
                     />
                   </label>
+
+                  {offerPrice !== "" && (
+                    <label>
+                      Final selling price
+
+                      <input
+                        value={currency(offerPrice)}
+                        readOnly
+                      />
+                    </label>
+                  )}
 
                   <label>
                     Promotional label
@@ -489,6 +603,8 @@ export default function OffersPricing() {
                         {"%)"}
                       </div>
                     )}
+                  </>
+                  )}
                 </>
               ) : (
                 <p>

@@ -18,6 +18,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
             "availability",
             "is_popular",
             "offer_active",
+            "offer_bogo",
             "offer_label",
             "offer_price",
         ]

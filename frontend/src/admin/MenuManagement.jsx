@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -13,8 +12,6 @@ import {
 } from "lucide-react";
 import { authenticatedFetch } from "./auth";
 import "./MenuManagement.css";
-
-const BASE_URL = "/api/menu";
 
 async function apiRequest(url, options = {}) {
   const response = await authenticatedFetch(url, options);
@@ -127,7 +124,8 @@ function SessionTimeInput({ label, value, onChange }) {
   );
 }
 
-export default function MenuManagement() {
+export default function MenuManagement({ restaurantSlug, restaurantName }) {
+  const BASE_URL = `/api/menu/restaurants/${restaurantSlug}`;
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -393,6 +391,9 @@ export default function MenuManagement() {
       const formData = new FormData();
 
       Object.entries(itemForm).forEach(([key, value]) => {
+        if (editingItem?.offer_bogo && ["offer_active", "offer_price", "offer_label"].includes(key)) {
+          return;
+        }
         if (key === "offer_price") {
           formData.append(key, value ?? "");
           return;
@@ -534,7 +535,7 @@ export default function MenuManagement() {
     <div className="menu-management">
       <div className="menu-page-header">
         <div>
-          <span className="menu-eyebrow">AMIRTHAM WEBSITE</span>
+          <span className="menu-eyebrow">{restaurantName.toUpperCase()} WEBSITE</span>
           <h1>Menu Management</h1>
           <p>Manage food categories, items, images and prices.</p>
         </div>
@@ -827,6 +828,9 @@ export default function MenuManagement() {
                     )}
                   </div>
 
+                  {item.offer_active && item.offer_bogo && (
+                    <small>Buy 1 Get 1 Free</small>
+                  )}
                   <div className="menu-food-status-row">
                     <span
                       className={`menu-availability ${
@@ -1057,7 +1061,7 @@ export default function MenuManagement() {
                   Show on website
                 </label>
 
-                <label>
+                {!editingItem?.offer_bogo && <label>
                   <input
                     type="checkbox"
                     checked={itemForm.offer_active}
@@ -1069,10 +1073,13 @@ export default function MenuManagement() {
                     }
                   />
                   Enable offer price
-                </label>
+                </label>}
               </div>
 
-              {itemForm.offer_active && (
+              {editingItem?.offer_bogo && (
+                <p>Buy 1 Get 1 offer is managed in Offers &amp; Pricing.</p>
+              )}
+              {!editingItem?.offer_bogo && itemForm.offer_active && (
                 <div className="menu-form-two-columns">
                   <label>
                     Offer price (₹)

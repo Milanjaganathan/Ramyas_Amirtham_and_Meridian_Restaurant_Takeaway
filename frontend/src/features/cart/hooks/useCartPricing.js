@@ -4,8 +4,6 @@ import {
   useState,
 } from "react";
 
-const PRICING_URL =
-  "/api/restaurants/amirtham/cart/price/";
 
 const REQUEST_TIMEOUT = 15000;
 
@@ -30,9 +28,10 @@ function validMoney(value) {
   );
 }
 
-function validateResponse(data, requestedItems) {
+function validateResponse(data, requestedItems, restaurantSlug) {
   if (
     !data ||
+    data.restaurant_slug !== restaurantSlug ||
     data.currency !== "INR" ||
     data.payment_method !== "PAY_AT_COUNTER" ||
     !Array.isArray(data.items)
@@ -73,6 +72,21 @@ function validateResponse(data, requestedItems) {
       return false;
     }
 
+    const free = item.free_quantity ?? 0;
+    const expectedFree = item.offer_source === "BOGO"
+      ? Math.floor(item.quantity / 2) : 0;
+    if (!Number.isInteger(free) || free !== expectedFree) return false;
+    if (item.offer_source === "BOGO") {
+      const unit = Math.round(Number(item.unit_price) * 100);
+      const original = Math.round(Number(item.original_unit_price) * 100);
+      const line = Math.round(Number(item.line_total) * 100);
+      const savings = Math.round(Number(item.savings_amount) * 100);
+      if (unit !== original || unit <= 0 ||
+          line !== unit * (item.quantity - free) || savings !== unit * free) {
+        return false;
+      }
+    }
+
     expectedItems.delete(id);
   }
 
@@ -107,6 +121,7 @@ export default function useCartPricing(
   cart,
   {
     enabled = true,
+    restaurantSlug = "amirtham",
     menuVersion = "",
     menuStale = false,
   } = {}
@@ -135,6 +150,7 @@ export default function useCartPricing(
   });
 
   const requestKey = JSON.stringify([
+    restaurantSlug,
     requestBody,
     menuVersion,
     revision,
@@ -184,7 +200,7 @@ export default function useCartPricing(
 
       try {
         const response = await fetch(
-          PRICING_URL,
+          `/api/restaurants/${restaurantSlug}/cart/price/`,
           {
             method: "POST",
 
@@ -231,7 +247,7 @@ export default function useCartPricing(
         if (
           !validateResponse(
             payload.data,
-            submittedItems
+            submittedItems, restaurantSlug
           )
         ) {
           throw new Error(
@@ -288,6 +304,7 @@ export default function useCartPricing(
     };
   }, [
     eligible,
+    restaurantSlug,
     requestBody,
     requestKey,
   ]);

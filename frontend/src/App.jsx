@@ -11,6 +11,8 @@ import {
 import useCart from "./features/cart/hooks/useCart";
 import useCartPricing from "./features/cart/hooks/useCartPricing";
 import CheckoutForm from "./features/cart/components/CheckoutForm";
+import OrderReceipt from "./features/cart/components/OrderReceipt";
+import useOrderSubmission from "./features/cart/hooks/useOrderSubmission";
 
 import { useMemo, useState } from "react";
 import {
@@ -275,6 +277,7 @@ function MenuCard({ item, cart }) {
     pricing?.selling_price ?? item.price
   );
 
+  const isBogo = pricing?.offer_source === "BOGO";
   const hasOffer =
     pricing?.has_offer === true &&
     displayPrice < originalPrice;
@@ -339,11 +342,9 @@ function MenuCard({ item, cart }) {
           </span>
         )}
 
-        {hasOffer && (
+        {(hasOffer || isBogo) && (
           <span className="offer-label">
-            {Number(
-              pricing.discount_percent
-            )}% OFF
+            {isBogo ? "BUY 1 GET 1" : `${Number(pricing.discount_percent)}% OFF`}
           </span>
         )}
       </div>
@@ -418,7 +419,7 @@ function MenuCard({ item, cart }) {
           )}
         </div>}
 
-        {hasOffer && (
+        {(hasOffer || isBogo) && (
           <div
             style={{
               color: "#15803d",
@@ -428,7 +429,7 @@ function MenuCard({ item, cart }) {
             }}
           >
             <strong>
-              Save {money(pricing.savings_amount)}
+              {isBogo ? "Select 2 quantities, pay for 1" : `Save ${money(pricing.savings_amount)}`}
             </strong>
 
             {pricing.offer_label && (
@@ -473,6 +474,10 @@ function CartPanel({
   onClose,
   menuStale,
   cartPricing,
+  restaurantName,
+  order,
+  showReceipt,
+  onReceipt,
 }) {
   const {
     pricing,
@@ -483,6 +488,9 @@ function CartPanel({
   } = cartPricing;
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const submit = async (customer) => { if (await order.submit(customer, pricing)) onReceipt(); };
+  const recover = async () => { if (await order.recover()) onReceipt(); };
+  const retry = async () => { if (await order.retry()) onReceipt(); };
 
   const canContinueToCheckout = Boolean(
     cart.canCheckout &&
@@ -737,8 +745,20 @@ function CartPanel({
           </button>
         </div>
 
-        {checkoutOpen ? (
+        {order.pending && !showReceipt && <div className="cart-warning" role="status">
+          <p>Previous order request is unresolved. Do not place a duplicate order.</p>
+          <button type="button" disabled={order.busy} onClick={recover}>Check previous order</button>{" "}
+          {order.canRetry && <button type="button" disabled={order.busy} onClick={retry}>Retry same request</button>}
+          {order.error && <p>{order.error}</p>}
+        </div>}
+        {showReceipt && order.receipt ? (
+          <OrderReceipt key={order.receipt.tracking_token} receipt={order.receipt} />
+        ) : checkoutOpen ? (
           <CheckoutForm
+            restaurantName={restaurantName}
+            submitting={order.busy}
+            submissionError={order.error}
+            onSubmit={submit}
             pricing={pricing}
             pricingVerified={
               pricingVerified &&
@@ -828,6 +848,11 @@ function CartPanel({
                                 item.offerLabel}
                             </small>
                           )}
+                          {(serverItems.get(String(item.id))?.free_quantity ?? item.freeQuantity) > 0 && (
+                            <small className="cart-offer-label">
+                              {serverItems.get(String(item.id))?.free_quantity ?? item.freeQuantity} free
+                            </small>
+                          )}
                         </>
                       ) : (
                         <small className="cart-unavailable">
@@ -840,6 +865,7 @@ function CartPanel({
                       type="button"
                       className="cart-remove-button"
                       aria-label={`Remove ${item.name}`}
+                      disabled={Boolean(order.pending)}
                       onClick={() =>
                         cart.removeItem(item.id)
                       }
@@ -853,6 +879,7 @@ function CartPanel({
                       <button
                         type="button"
                         aria-label={`Decrease ${item.name}`}
+                        disabled={Boolean(order.pending)}
                         onClick={() =>
                           cart.updateQuantity(
                             item.id,
@@ -871,7 +898,7 @@ function CartPanel({
                         type="button"
                         aria-label={`Increase ${item.name}`}
                         disabled={
-                          !item.available ||
+                          Boolean(order.pending) || !item.available ||
                           item.quantity >=
                             cart.maxQuantity
                         }
@@ -1060,6 +1087,7 @@ function CartPanel({
               <button
                 type="button"
                 className="cart-clear-button"
+                disabled={Boolean(order.pending)}
                 onClick={() => {
                   if (
                     window.confirm(
@@ -1267,8 +1295,7 @@ function Footer({ restaurant }) {
 }
 
 function App({ restaurantSlug = "amirtham", previewImage }) {
-  // Meridian ordering remains off until its server-side pricing and order API are ready.
-  const orderingEnabled = restaurantSlug === "amirtham";
+  const orderingEnabled = ["amirtham", "meridian"].includes(restaurantSlug);
   const {
     restaurant: liveRestaurant,
     loading,
@@ -1279,11 +1306,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
     refresh,
   } = useRestaurant(restaurantSlug);
 
-  const restaurant = liveRestaurant || (!orderingEnabled ? {
-    slug: "meridian",
-    name: "Meridian",
-    categories: EMPTY_CATEGORIES,
-  } : null);
+  const restaurant = liveRestaurant;
 
 
   const [activeCategory, setActiveCategory] = useState("all");
@@ -1313,20 +1336,24 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
     [categories]
   );
 
-  const cart = useCart(allItems, orderingEnabled);
+  const cart = useCart(allItems, orderingEnabled, restaurantSlug);
 
   const [showCart, setShowCart] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
 
   const cartPricing = useCartPricing(
     cart,
     {
-      enabled: orderingEnabled && showCart && Boolean(liveRestaurant),
+      restaurantSlug,
+      enabled: orderingEnabled && showCart && !showReceipt && Boolean(liveRestaurant),
 
       menuVersion: lastUpdated || "",
 
       menuStale: Boolean(refreshError),
     }
   );
+
+  const order = useOrderSubmission(restaurantSlug, cart, cartPricing.refreshPricing, refresh);
 
   const popularSessions = categories.filter(
     (category) => category.available_from && category.available_to
@@ -1412,7 +1439,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
       <div className="page-state">
         <LoaderCircle className="loading-icon" size={38} />
         <h2>Preparing something delicious...</h2>
-        <p>Loading the Amirtham menu</p>
+        <p>Loading the restaurant menu</p>
       </div>
     );
   }
@@ -1464,12 +1491,10 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
       <main>
         <Hero restaurant={restaurant} previewImage={previewImage} />
 
-        {!orderingEnabled && (
-          <div className="customer-sync-warning" role="status">
-            <span>{loading ? "Loading Meridian menu…" : error ? "Meridian menu is not published yet." : "Meridian menu preview."} Ordering is not enabled yet.</span>
-            <button type="button" onClick={refresh} disabled={loading || refreshing}>Refresh</button>
-          </div>
-        )}
+        {(order.pending || order.receipt) && <div className="customer-sync-warning" role="status">
+          <span>{order.pending ? "Previous order requires verification." : `Last order: ${order.receipt.order_code}`}</span>
+          <button type="button" onClick={() => { setShowReceipt(!order.pending); setShowCart(true); }}>{order.pending ? "Check previous order" : "Track order"}</button>
+        </div>}
 
         {categories.length > 0 && (
           <CategoryStrip
@@ -1533,7 +1558,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
                 <MenuCard
                   key={item.id}
                   item={item}
-                  cart={orderingEnabled ? cart : null}
+                  cart={orderingEnabled && !order.pending ? cart : null}
                 />
               ))}
             </div>
@@ -1719,7 +1744,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
                         <MenuCard
                           key={item.id}
                           item={item}
-                          cart={orderingEnabled ? cart : null}
+                          cart={orderingEnabled && !order.pending ? cart : null}
                         />
                       ))}
                     </div>
@@ -1749,7 +1774,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
       {orderingEnabled && !showCart && (
         <CartBar
           cart={cart}
-          onClick={() => setShowCart(true)}
+          onClick={() => { setShowReceipt(false); setShowCart(true); }}
         />
       )}
 
@@ -1758,7 +1783,11 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
           cart={cart}
           cartPricing={cartPricing}
           menuStale={Boolean(refreshError)}
-          onClose={() => setShowCart(false)}
+          restaurantName={restaurant.name}
+          order={order}
+          showReceipt={showReceipt}
+          onReceipt={() => setShowReceipt(true)}
+          onClose={() => { if (!order.busy) { setShowCart(false); setShowReceipt(false); } }}
         />
       )}
 

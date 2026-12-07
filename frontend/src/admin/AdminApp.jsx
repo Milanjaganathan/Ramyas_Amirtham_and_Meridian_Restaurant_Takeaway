@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from "react";
 import {
   Utensils,
+  ClipboardList,
   Tags,
   LogOut,
   Menu,
@@ -13,6 +13,7 @@ import {
 
 import MenuManagement from "./MenuManagement";
 import OffersPricing from "./OffersPricing";
+import OrderManagement from "./OrderManagement";
 import {
   authenticatedFetch,
   saveAuthTokens,
@@ -23,14 +24,17 @@ import {
 import "./AdminApp.css";
 
 const navigation = [
+  {id:"orders", permission:"manage_orders", label:"Orders", description:"Receive and manage takeaway orders", icon:ClipboardList},
   {
     id: "menu",
+    permission: "manage_menu",
     label: "Menu Management",
     description: "Manage food items and categories",
     icon: Utensils,
   },
   {
     id: "offers",
+    permission: "manage_offers",
     label: "Offers & Pricing",
     description: "Manage offers and special pricing",
     icon: Tags,
@@ -79,7 +83,7 @@ function LoginPage({ onLogin }) {
           <Store size={30} />
         </div>
 
-        <h1>Amirtham Admin</h1>
+        <h1>Ramyas Takeaway Admin</h1>
         <p>Sign in to manage your restaurant website</p>
 
         <form onSubmit={handleSubmit}>
@@ -128,22 +132,16 @@ function LoginPage({ onLogin }) {
   );
 }
 
-function PlaceholderPage({ activePage }) {
-  const currentPage = navigation.find((item) => item.id === activePage);
-
-  return (
-    <div className="admin-placeholder">
-      <div className="admin-placeholder-icon">
-        {currentPage && <currentPage.icon size={32} />}
-      </div>
-      <h2>{currentPage?.label}</h2>
-      <p>This section will be available in the next development step.</p>
-    </div>
-  );
-}
-
 function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [restaurantSlug, setRestaurantSlug] = useState(profile.restaurants[0].slug);
+  const restaurant = profile.restaurants.find((entry) => entry.slug === restaurantSlug)
+    || profile.restaurants[0];
+  const visibleNavigation = navigation.filter(
+    (item) => restaurant.permissions.includes(item.permission)
+  );
+  const currentPage = visibleNavigation.find((item) => item.id === activePage)
+    || visibleNavigation[0];
 
   return (
     <div className="admin-layout">
@@ -162,7 +160,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             <Store size={24} />
           </div>
           <div>
-            <h2>Amirtham</h2>
+            <h2>{restaurant.name}</h2>
             <span>Admin Panel</span>
           </div>
           <button
@@ -175,10 +173,28 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
           </button>
         </div>
 
+        {profile.restaurants.length > 1 && (
+          <label className="admin-restaurant-picker">
+            Restaurant
+            <select
+              value={restaurant.slug}
+              onChange={(event) => {
+                setRestaurantSlug(event.target.value);
+                setActivePage("menu");
+                setSidebarOpen(false);
+              }}
+            >
+              {profile.restaurants.map((entry) => (
+                <option key={entry.slug} value={entry.slug}>{entry.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <div className="admin-sidebar-section-label">MANAGEMENT</div>
 
         <nav className="admin-navigation">
-          {navigation.map((item) => {
+          {visibleNavigation.map((item) => {
             const Icon = item.icon;
 
             return (
@@ -186,7 +202,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
                 type="button"
                 key={item.id}
                 className={`admin-nav-item ${
-                  activePage === item.id ? "active" : ""
+                  currentPage?.id === item.id ? "active" : ""
                 }`}
                 onClick={() => {
                   setActivePage(item.id);
@@ -207,7 +223,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             </div>
             <div className="admin-user-details">
               <strong>{profile?.username || "Admin"}</strong>
-              <span>Administrator</span>
+              <span>{restaurant.role}</span>
             </div>
           </div>
 
@@ -235,22 +251,19 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
 
           <div>
             <h1>
-              {navigation.find((item) => item.id === activePage)?.label}
+              {currentPage?.label || "Dashboard"}
             </h1>
-            <p>Amirtham Restaurant Management</p>
+            <p>{restaurant.name} Restaurant Management</p>
           </div>
         </header>
 
         <div className="admin-content">
-          {activePage === "menu" ? (
-            <MenuManagement />
-          ) : (
-            activePage === "offers" ? (
-              <OffersPricing />
-            ) : (
-              <PlaceholderPage activePage={activePage} />
-            )
-          )}
+          <OrderManagement restaurantSlug={restaurant.slug} restaurants={profile.restaurants} active={currentPage?.id === "orders"} onOpen={() => setActivePage("orders")} onSwitch={setRestaurantSlug} />
+          {currentPage?.id === "menu" ? (
+            <MenuManagement key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+          ) : currentPage?.id === "offers" ? (
+            <OffersPricing key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+          ) : null}
         </div>
       </main>
     </div>
@@ -260,7 +273,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
 export default function AdminApp() {
   const [tokens, setTokens] = useState(() => getAuthTokens());
   const [profile, setProfile] = useState(null);
-  const [activePage, setActivePage] = useState("menu");
+  const [activePage, setActivePage] = useState("orders");
   const [checking, setChecking] = useState(Boolean(getAuthTokens().access));
   const [profileError, setProfileError] = useState("");
 
@@ -298,6 +311,15 @@ export default function AdminApp() {
 
         if (!response.ok) {
           throw new Error(data.detail || "Unable to verify admin session.");
+        }
+
+        if (!Array.isArray(data.restaurants) || !data.restaurants.length ||
+            data.restaurants.some((entry) =>
+              !["amirtham", "meridian"].includes(entry.slug) ||
+              typeof entry.name !== "string" ||
+              !Array.isArray(entry.permissions)
+            )) {
+          throw new Error("Invalid restaurant access response.");
         }
 
         if (!cancelled) {

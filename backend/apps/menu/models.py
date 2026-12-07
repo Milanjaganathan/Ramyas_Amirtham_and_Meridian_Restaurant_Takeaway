@@ -151,6 +151,7 @@ class MenuItem(models.Model):
 
     # Offer configuration
     offer_active = models.BooleanField(default=False)
+    offer_bogo = models.BooleanField(default=False)
     offer_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -190,6 +191,12 @@ class MenuItem(models.Model):
                 ),
                 name="menu_offer_not_above_price",
             ),
+            models.CheckConstraint(
+                condition=Q(offer_bogo=False) | (
+                    Q(offer_price__isnull=True) & Q(price__gt=0)
+                ),
+                name="menu_bogo_valid_price",
+            ),
         ]
 
     def clean(self):
@@ -206,8 +213,16 @@ class MenuItem(models.Model):
                 )
             })
 
+        if self.offer_bogo and (
+            self.offer_price is not None or self.price is None or self.price <= 0
+        ):
+            raise ValidationError({
+                "offer_bogo": "BOGO requires a positive original price and no special price."
+            })
+
         if (
             self.offer_active
+            and not self.offer_bogo
             and self.offer_price is None
         ):
             raise ValidationError({
