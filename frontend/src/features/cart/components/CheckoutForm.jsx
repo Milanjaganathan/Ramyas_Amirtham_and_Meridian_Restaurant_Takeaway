@@ -15,7 +15,6 @@ const INITIAL_FORM = {
   collectionType: "ASAP",
   collectionTime: "",
   notes: "",
-  whatsappConsent: false,
 };
 
 function formatMoney(value) {
@@ -146,8 +145,7 @@ export default function CheckoutForm({
 
       notes: form.notes.trim(),
 
-      whatsapp_consent:
-        form.whatsappConsent,
+      whatsapp_consent: false,
     };
   }
 
@@ -428,23 +426,6 @@ export default function CheckoutForm({
             )}
           </div>
 
-          <label className="checkout-consent">
-            <input
-              type="checkbox"
-              checked={form.whatsappConsent}
-              onChange={(event) =>
-                updateField(
-                  "whatsappConsent",
-                  event.target.checked
-                )
-              }
-            />
-
-            <span>
-              I agree to receive order-related
-              WhatsApp updates on my mobile number.
-            </span>
-          </label>
         </fieldset>
 
         <div className="checkout-payment">

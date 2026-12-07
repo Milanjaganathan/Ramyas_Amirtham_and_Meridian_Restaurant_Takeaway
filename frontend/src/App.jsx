@@ -19,7 +19,6 @@ import {
   ArrowRight,
   Search,
   RefreshCw,
-  MessageCircle,
   Mail,
 
   ChevronDown,
@@ -41,6 +40,8 @@ import {
 
 import useRestaurant from "./features/restaurant/hooks/useRestaurant";
 
+import amirthamOfficialLogo from "./assets/ramyas-official/amirtham-official.webp";
+import meridianOfficialLogo from "./assets/ramyas-official/meridian-official.webp";
 import "./App.css";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
@@ -59,35 +60,12 @@ function Header({ restaurant }) {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <button
-          className="menu-toggle"
-          onClick={() =>
-            document.getElementById("menu")?.scrollIntoView({
-              behavior: "smooth",
-            })
-          }
-          aria-label="Go to menu"
-        >
-          <Menu size={27} />
-        </button>
-
-        <a href="#home" className="brand">
-          {restaurant.logo ? (
-            <img
-              src={restaurant.logo}
-              alt={restaurant.name}
-              className="brand-logo"
-            />
-          ) : (
-            <span className="brand-mark">
-              <Leaf size={27} />
-            </span>
-          )}
-
-          <span className="brand-copy">
-            <strong>{restaurant.name}</strong>
-            <small>{restaurant.slug === "amirtham" ? "Pure Vegetarian" : "Multi-cuisine Restaurant"}</small>
-          </span>
+        <a href="#home" className="brand" aria-label={`${restaurant.name} home`}>
+          <img
+            src={restaurant.slug === "meridian" ? meridianOfficialLogo : amirthamOfficialLogo}
+            alt={restaurant.name}
+            className="brand-logo"
+          />
         </a>
 
         <div className="header-right">
@@ -1156,23 +1134,6 @@ function Footer({ restaurant }) {
     ""
   );
 
-  const rawWhatsApp = String(
-    restaurant.whatsapp_number || ""
-  ).replace(/\D/g, "");
-
-  const whatsappNumber =
-    rawWhatsApp.length === 10
-      ? `91${rawWhatsApp}`
-      : rawWhatsApp.startsWith("0") &&
-          rawWhatsApp.length === 11
-        ? `91${rawWhatsApp.slice(1)}`
-        : rawWhatsApp;
-
-  const validWhatsApp =
-    /^[1-9]\d{7,14}$/.test(
-      whatsappNumber
-    );
-
   const address = String(
     restaurant.address || ""
   ).trim();
@@ -1237,18 +1198,6 @@ function Footer({ restaurant }) {
           </a>
         )}
 
-        {validWhatsApp && (
-          <a
-            href={`https://wa.me/${whatsappNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="customer-whatsapp-link"
-          >
-            <MessageCircle size={18} />
-            WhatsApp
-          </a>
-        )}
-
         {mapsUrl && (
           <a
             href={mapsUrl}
@@ -1310,7 +1259,6 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
 
   const [activeCategory, setActiveCategory] = useState("all");
-  const [popularSessionId, setPopularSessionId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [menuFilter, setMenuFilter] = useState("all");
 
@@ -1355,25 +1303,29 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
   const order = useOrderSubmission(restaurantSlug, cart, cartPricing.refreshPricing, refresh);
 
-  const popularSessions = categories.filter(
-    (category) => category.available_from && category.available_to
+  const popularSessions = useMemo(
+    () => categories
+      .filter(
+        (category) => category.available_from && category.available_to
+      )
+      .sort((a, b) =>
+        a.available_from.localeCompare(b.available_from)
+      ),
+    [categories]
   );
 
-  const popularSession =
-    popularSessions.find(
-      (category) => String(category.id) === popularSessionId
-    ) ||
-    popularSessions.find((category) => category.session_active) ||
-    popularSessions[0];
+  const popularSession = popularSessions.find(
+    (category) => category.session_active === true
+  );
 
   const popularItems = useMemo(() => {
     const items = popularSession
       ? popularSession.items || []
-      : allItems;
+      : popularSessions.length > 0 ? [] : allItems;
 
     const popular = items.filter((item) => item.is_popular);
     return popular.length > 0 ? popular : items.slice(0, 4);
-  }, [allItems, popularSession]);
+  }, [allItems, popularSession, popularSessions]);
 
   const visibleCategories = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -1522,33 +1474,16 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
             </button>
           </div>
 
-          {popularSessions.length > 0 && (
-            <nav
-              className="popular-session-nav"
-              aria-label="Food sessions"
-            >
-              {popularSessions.map((category) => {
-                const selected = popularSession?.id === category.id;
-
-                return (
-                  <button
-                    type="button"
-                    key={category.id}
-                    className={`popular-session-tab${selected ? " active" : ""}`}
-                    aria-pressed={selected}
-                    onClick={() =>
-                      setPopularSessionId(String(category.id))
-                    }
-                  >
-                    <strong>{category.name}</strong>
-                    <small>
-                      {formatSessionTime(category.available_from)}
-                      {" - "}
-                      {formatSessionTime(category.available_to)}
-                    </small>
-                  </button>
-                );
-              })}
+          {popularSession && (
+            <nav className="popular-session-nav" aria-label="Current food session">
+              <span className="popular-session-tab active" aria-current="true">
+                <strong>{popularSession.name}</strong>
+                <small>
+                  {formatSessionTime(popularSession.available_from)}
+                  {" - "}
+                  {formatSessionTime(popularSession.available_to)}
+                </small>
+              </span>
             </nav>
           )}
 
@@ -1568,9 +1503,15 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
               <h3>
                 {popularSession
                   ? `No dishes in ${popularSession.name}`
-                  : "Our menu is being prepared"}
+                  : popularSessions.length > 0
+                    ? "No active food session right now"
+                    : "Our menu is being prepared"}
               </h3>
-              <p>Our delicious dishes will appear here soon.</p>
+              <p>
+                {popularSessions.length > 0 && !popularSession
+                  ? "You can still explore our full menu below."
+                  : "Our delicious dishes will appear here soon."}
+              </p>
             </div>
           )}
         </section>
