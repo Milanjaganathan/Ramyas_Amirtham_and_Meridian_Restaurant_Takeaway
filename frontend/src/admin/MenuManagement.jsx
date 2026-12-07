@@ -576,6 +576,8 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
         </div>
 
         <form className="menu-category-form" onSubmit={saveCategory}>
+          <label className="admin-category-field">
+            <span>Category name</span>
           <input
             value={categoryName}
             onChange={(event) =>
@@ -584,7 +586,10 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
             placeholder="Category name (e.g. Biriyani)"
             required
           />
+          </label>
 
+          <label className="admin-category-field">
+            <span>Display order (lower number first)</span>
           <input
             type="number"
             min="0"
@@ -595,6 +600,7 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
             aria-label="Category display order"
             title="Display order"
           />
+          </label>
 
           <SessionTimeInput
             label="Session Start (IST)"

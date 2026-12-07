@@ -31,31 +31,18 @@ function OrderFollowUp({ order }) {
     Date.parse(order.ready_by) < Date.now();
 
   return (
-    <section aria-label="Order follow-up">
+    <section className="admin-followup" aria-label="Order follow-up">
       <strong>Order Follow-up</strong>
 
-      <ol style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "8px 24px",
-        paddingLeft: 22,
-        margin: "12px 0"
-      }}>
+      <ol className="admin-followup-steps">
         {stages.map((label, index) => (
           <li
             key={label}
             aria-current={current === index ? "step" : undefined}
-            style={{
-              fontWeight: current === index ? 700 : 400
-            }}
+            data-stage={current > index ? "done" : current === index ? "active" : "pending"}
           >
-            {label}:
-            {" "}
-            {current > index
-              ? "Completed"
-              : current === index
-                ? "In progress"
-                : "Pending"}
+            <span className="admin-step-number" aria-hidden="true">{current > index ? "✓" : index + 1}</span>
+            <span className="admin-step-copy"><strong>{label}</strong><small>{current > index ? "Completed" : current === index ? "In progress" : "Pending"}</small></span>
           </li>
         ))}
       </ol>
@@ -69,7 +56,7 @@ function OrderFollowUp({ order }) {
 
       {canCall && (
         <p>
-          <a href={"tel:" + order.customer_mobile}>
+          <a className="admin-call-customer" href={"tel:" + order.customer_mobile}>
             Call Customer
           </a>
         </p>
@@ -81,7 +68,7 @@ function OrderFollowUp({ order }) {
 function OrderCard({ order, busy, act }) {
   const [minutes, setMinutes] = useState("");
   const [payment, setPayment] = useState("");
-  return <article className="admin-order-card">
+  return <article className="admin-order-card" data-status={order.status}>
     <div className="admin-order-title"><strong>{order.order_code}</strong><span>{labels[order.status] || order.status}</span></div>
     <p>{dateTime(order.created_at)}</p>
     <p><strong>{order.customer_name}</strong> · {order.customer_mobile}</p>
@@ -94,6 +81,7 @@ function OrderCard({ order, busy, act }) {
     <p><strong>Payable ₹{order.total}</strong> · {order.payment_status === "RECEIVED" ? `Paid (${order.payment_mode})` : "Pay at counter"}</p>
     <OrderFollowUp order={order} />
     <div className="admin-order-actions">
+      {order.status !== "COLLECTED" && <p className="admin-next-action"><strong>Next action</strong><span>{order.status === "AWAITING_CONFIRMATION" ? (order.acknowledged ? "Enter preparation time and confirm the order." : "Review the items and acknowledge the new order.") : order.status === "ACCEPTED" ? "Start preparing when the kitchen begins work." : order.status === "PREPARING" ? "Mark ready only when the food is packed." : order.status === "READY" ? "Collect payment, then record the actual pickup." : "Review the current order status."}</span></p>}
       {order.status === "AWAITING_CONFIRMATION" && !order.acknowledged && <button disabled={busy} onClick={() => act(order.id, {action:"ACKNOWLEDGE"})}>Acknowledge</button>}
       {order.status === "AWAITING_CONFIRMATION" && order.acknowledged && <form onSubmit={event => {event.preventDefault(); act(order.id, {action:"ACCEPT", prep_minutes:Number(minutes)});}}>
         <label>Preparation minutes <input required type="number" min="1" max="1440" step="1" value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy}/></label>
@@ -209,7 +197,7 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
       {!active && <button type="button" onClick={onOpen}>View orders</button>}
       {error && <span role="alert">{error} <button type="button" onClick={load}>Refresh</button></span>}
     </div>
-    {active && <><h2>Takeaway Orders</h2><p>Refreshes every 10 seconds. Confirm only after reviewing the order.</p>
+    {active && <><h2>Takeaway Orders</h2><p>Review each order and follow the next action. Orders refresh automatically every 10 seconds.</p>
       {!result || result.restaurant_slug !== restaurantSlug || !result.active ? <p>Loading orders…</p> : !orders.length ? <p>No active or recently collected orders.</p> : <div className="admin-order-grid">{orders.map(order => <OrderCard key={`${restaurantSlug}:${order.id}`} order={order} busy={busy || Boolean(error)} act={act}/>)}</div>}
       {orders.length === 100 && <p>Showing the first 100 prioritised orders. New unacknowledged orders appear first.</p>}
     </>}

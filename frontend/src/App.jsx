@@ -68,9 +68,26 @@ function Header({ restaurant }) {
           />
         </a>
 
+        <nav className="ramyas-brand-nav" aria-label="Choose restaurant">
+          <div className="ramyas-brand-links">
+            <a href="/amirtham" aria-current={restaurant.slug === "amirtham" ? "page" : undefined}>Amirtham</a>
+            <a href="/meridian" aria-current={restaurant.slug === "meridian" ? "page" : undefined}>Meridian</a>
+          </div>
+        </nav>
+
         <div className="header-right">
           {restaurant.slug === "amirtham" && (
             <span className="veg-pill"><span />Veg</span>
+          )}
+
+          {restaurant.slug === "meridian" && (
+            <span className="veg-pill" style={{
+              background: "#fce8e6",
+              color: "#b91c1c"
+            }}>
+              <span style={{background: "#b91c1c"}} />
+              Non-Veg
+            </span>
           )}
 
           <span className="location-pill">
@@ -1388,16 +1405,21 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
 
   if (orderingEnabled && loading) {
     return (
+      <>
+        <Header restaurant={{ slug: restaurantSlug, name: restaurantSlug === "meridian" ? "Meridian" : "Amirtham" }} />
       <div className="page-state">
         <LoaderCircle className="loading-icon" size={38} />
         <h2>Preparing something delicious...</h2>
         <p>Loading the restaurant menu</p>
       </div>
+      </>
     );
   }
 
   if (orderingEnabled && (error || !restaurant)) {
     return (
+      <>
+        <Header restaurant={{ slug: restaurantSlug, name: restaurantSlug === "meridian" ? "Meridian" : "Amirtham" }} />
       <div className="page-state error-state">
         <AlertCircle size={40} />
         <h2>Unable to load the menu</h2>
@@ -1412,6 +1434,7 @@ function App({ restaurantSlug = "amirtham", previewImage }) {
           Try again
         </button>
       </div>
+      </>
     );
   }
 

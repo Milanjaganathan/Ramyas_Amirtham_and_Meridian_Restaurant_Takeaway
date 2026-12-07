@@ -175,7 +175,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
 
         {profile.restaurants.length > 1 && (
           <label className="admin-restaurant-picker">
-            Restaurant
+            Select restaurant
             <select
               value={restaurant.slug}
               onChange={(event) => {
@@ -210,7 +210,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
                 }}
               >
                 <Icon size={19} />
-                <span>{item.label}</span>
+                <span className="admin-nav-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
               </button>
             );
           })}
@@ -244,7 +244,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             type="button"
             className="admin-mobile-menu"
             onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
+            aria-label="Open admin navigation"
           >
             <Menu size={22} />
           </button>
@@ -253,7 +253,7 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             <h1>
               {currentPage?.label || "Dashboard"}
             </h1>
-            <p>{restaurant.name} Restaurant Management</p>
+            <p>Managing: <strong>{restaurant.name}</strong> · {restaurant.role}</p>
           </div>
         </header>
 
