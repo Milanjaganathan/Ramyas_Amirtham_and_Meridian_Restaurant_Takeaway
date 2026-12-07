@@ -1,3 +1,4 @@
+import "./PromotionalPopup.css";
 import { useEffect, useId, useRef } from "react";
 
 function PromotionDialog({ title, amount }) {
@@ -9,15 +10,20 @@ function PromotionDialog({ title, amount }) {
 
     if (!dialog) return;
 
-    if (!dialog.open) dialog.showModal();
+    const timer = window.setTimeout(() => {
+      if (dialog.isConnected && !dialog.open) {
+        dialog.showModal();
+      }
+    }, 5000);
 
     return () => {
+      window.clearTimeout(timer);
       if (dialog.open) dialog.close();
     };
   }, []);
 
   return (
-    <dialog ref={dialogRef} aria-labelledby={titleId}>
+    <dialog className="restaurant-promotion-dialog" ref={dialogRef} aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       {amount && <p>{amount} OFF</p>}
 
@@ -54,6 +60,8 @@ export default function PromotionalPopup({
       }).format(value);
     }
   }
+
+  if (!amount) return null;
 
   const title = promotion.label || "Special Offer";
 
