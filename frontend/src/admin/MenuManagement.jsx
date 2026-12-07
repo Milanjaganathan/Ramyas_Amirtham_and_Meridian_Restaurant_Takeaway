@@ -742,7 +742,7 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
         ) : (
           <div className="menu-food-grid">
             {filteredItems.map((item) => (
-              <article className="menu-food-card" key={item.id}>
+              <article className="menu-food-card" data-availability={item.availability} data-visible={item.is_active && categories.some(category => String(category.id) === String(item.category) && category.is_active) ? "yes" : "no"} key={item.id}>
                 <div className="menu-food-image">
                   {item.image ? (
                     <img src={item.image} alt={item.name} />
@@ -778,6 +778,7 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
                   </p>
 
                   <div
+                    className="admin-visibility-pill"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -845,7 +846,7 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
                           : "unavailable"
                       }`}
                     >
-                      {item.availability.replaceAll("_", " ")}
+                      {{AVAILABLE:"Available", TEMP_UNAVAILABLE:"Unavailable", SOLD_OUT:"Sold Out"}[item.availability] || item.availability}
                     </span>
 
                     <select

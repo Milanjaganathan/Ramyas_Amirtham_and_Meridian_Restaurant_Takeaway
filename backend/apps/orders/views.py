@@ -296,6 +296,7 @@ def public_receipt(order):
         "payment_status": order.payment_status,
         "total": str(order.total),
         "ready_by": order.ready_by,
+        "prep_minutes": order.prep_minutes,
     }
 
 
@@ -392,7 +393,8 @@ def staff_orders(request, restaurant_slug):
     assigned = list(active_restaurant_profiles(request.user).values_list("restaurant__slug", flat=True))
     if restaurant_slug not in assigned:
         return order_failure("Restaurant access denied.", "FORBIDDEN", 403)
-    pending = Order.objects.filter(restaurant__slug__in=assigned, status=WAITING).annotate(acknowledged=Exists(acknowledgement_query())).filter(acknowledged=False)
+    # Legacy response key unacknowledged counts all orders awaiting acceptance.
+    pending = Order.objects.filter(restaurant__slug__in=assigned, status=WAITING)
     counts = {slug: 0 for slug in assigned}
     counts.update({row["restaurant__slug"]: row["count"] for row in pending.values("restaurant__slug").annotate(count=Count("pk")).order_by()})
     if request.query_params.get("summary") == "1":
@@ -402,7 +404,7 @@ def staff_orders(request, restaurant_slug):
               .filter(Q(status__in=ACTIVE_STATUSES) | Q(status=Order.Status.COLLECTED, collected_at__gte=timezone.now()-timedelta(days=1)))
               .annotate(acknowledged=Exists(acknowledgement_query()))
               .annotate(priority=Case(
-                  When(status=WAITING, acknowledged=False, then=0),
+                  When(status=WAITING, then=0),
                   When(status__in=ACTIVE_STATUSES, then=1), default=2))
               .order_by("priority", "created_at", "pk").prefetch_related("items"))
     return private_response({"restaurant_slug": restaurant_slug, "unacknowledged": counts, "orders": [staff_order(order) for order in orders[:100]]})

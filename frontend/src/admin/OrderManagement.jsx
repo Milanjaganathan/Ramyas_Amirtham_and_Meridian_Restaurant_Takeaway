@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "./auth";
 
-const labels = {AWAITING_CONFIRMATION:"Awaiting confirmation", ACCEPTED:"Confirmed", PREPARING:"Preparing", READY:"Ready for collection", COLLECTED:"Collected"};
+const labels = {AWAITING_CONFIRMATION:"Order Received", ACCEPTED:"Order Accepted", PREPARING:"Preparing Food", READY:"Ready for Pickup", COLLECTED:"Order Collected"};
 const dateTime = value => value ? new Date(value).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST" : "";
 
 function OrderFollowUp({ order }) {
   const stages = [
-    "Received & Confirmation",
-    "Preparation & Follow-up",
-    "Ready, Payment & Collection",
+    "Order Received",
+    "Order Accepted",
+    "Ready for Pickup",
   ];
 
   const current = {
@@ -75,20 +75,20 @@ function OrderCard({ order, busy, act }) {
     {order.customer_address && <p>Address: {order.customer_address}</p>}
     {order.notes && <p>Notes: {order.notes}</p>}
     <p>Requested collection: {order.requested_collection_time ? dateTime(order.requested_collection_time) : "ASAP"}</p>
-    {order.ready_by && <p>Estimated collection: {dateTime(order.ready_by)}</p>}
+    {order.ready_by && <p><strong>Approximate pickup:</strong> {dateTime(order.ready_by)}{order.prep_minutes ? ` · ${order.prep_minutes} min preparation` : ""}</p>}
     <div className="admin-order-items">{order.items.map((item,i) => <div key={i}><span>{item.quantity} × {item.name}</span><span>₹{item.line_total}</span></div>)}</div>
     <p>Subtotal ₹{order.subtotal} · Discount ₹{order.discount_amount} · GST ₹{order.gst_amount}</p>
     <p><strong>Payable ₹{order.total}</strong> · {order.payment_status === "RECEIVED" ? `Paid (${order.payment_mode})` : "Pay at counter"}</p>
     <OrderFollowUp order={order} />
     <div className="admin-order-actions">
-      {order.status !== "COLLECTED" && <p className="admin-next-action"><strong>Next action</strong><span>{order.status === "AWAITING_CONFIRMATION" ? (order.acknowledged ? "Enter preparation time and confirm the order." : "Review the items and acknowledge the new order.") : order.status === "ACCEPTED" ? "Start preparing when the kitchen begins work." : order.status === "PREPARING" ? "Mark ready only when the food is packed." : order.status === "READY" ? "Collect payment, then record the actual pickup." : "Review the current order status."}</span></p>}
-      {order.status === "AWAITING_CONFIRMATION" && !order.acknowledged && <button disabled={busy} onClick={() => act(order.id, {action:"ACKNOWLEDGE"})}>Acknowledge</button>}
+      {order.status !== "COLLECTED" && <p className="admin-next-action"><strong>Next action</strong><span>{order.status === "AWAITING_CONFIRMATION" ? (order.acknowledged ? "Enter the approximate preparation time, then accept the order." : "Review the items and acknowledge the new order.") : order.status === "ACCEPTED" ? "Start preparing when the kitchen begins work." : order.status === "PREPARING" ? "Mark ready only when the food is packed." : order.status === "READY" ? "Collect payment, then record the actual pickup." : "Review the current order status."}</span></p>}
+      {order.status === "AWAITING_CONFIRMATION" && !order.acknowledged && <button disabled={busy} onClick={() => act(order.id, {action:"ACKNOWLEDGE"})}>Review &amp; Acknowledge</button>}
       {order.status === "AWAITING_CONFIRMATION" && order.acknowledged && <form onSubmit={event => {event.preventDefault(); act(order.id, {action:"ACCEPT", prep_minutes:Number(minutes)});}}>
-        <label>Preparation minutes <input required type="number" min="1" max="1440" step="1" value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy}/></label>
-        <button disabled={busy || !minutes}>Confirm order</button>
+        <label>Approximate preparation time (minutes)<input required type="number" min="1" max="1440" step="1" value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy}/></label>
+        <button disabled={busy || !minutes}>Accept Order</button>
       </form>}
-      {order.status === "ACCEPTED" && <button disabled={busy} onClick={() => act(order.id, {action:"PREPARING"})}>Start preparing</button>}
-      {order.status === "PREPARING" && <button disabled={busy} onClick={() => act(order.id, {action:"READY"})}>Mark ready</button>}
+      {order.status === "ACCEPTED" && <button disabled={busy} onClick={() => act(order.id, {action:"PREPARING"})}>Start Preparing Food</button>}
+      {order.status === "PREPARING" && <button disabled={busy} onClick={() => act(order.id, {action:"READY"})}>Mark Ready for Pickup</button>}
       {order.status === "READY" && <form onSubmit={event => {event.preventDefault(); if (window.confirm("Confirm that payment has actually been received and the order collected?")) act(order.id, {action:"COLLECT", payment_mode:payment});}}>
         <label>Counter payment <select required value={payment} onChange={event => setPayment(event.target.value)} disabled={busy}><option value="">Select payment method</option><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option></select></label>
         <button disabled={busy || !payment}>Record payment &amp; pickup</button>
@@ -139,7 +139,7 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
     return () => { mounted.current = false; clearInterval(timer); window.removeEventListener("online", load); document.removeEventListener("visibilitychange", load); currentRequest.current?.abort(); currentRequest.current = null; };
   }, [load]);
 
-  useEffect(() => () => { audio.current?.close().catch(() => {}); }, []);
+
   const counts = result?.unacknowledged || {};
   const alerts = restaurants.filter(r => Number(counts[r.slug]) > 0);
   const hasAlert = alerts.length > 0;
@@ -156,14 +156,39 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
     oscillator.start(); oscillator.stop(ctx.currentTime + 0.35);
   }
 
-  async function enableSound() {
-    try {
-      if (!audio.current || audio.current.state === "closed") audio.current = new (window.AudioContext || window.webkitAudioContext)();
-      await audio.current.resume();
-      setSoundEnabled(audio.current.state === "running");
-      beep();
-    } catch { setError("Browser blocked sound. Check audio settings; keep the order dashboard open."); }
-  }
+  useEffect(() => {
+    let disposed = false;
+    const sync = () => { if (!disposed) setSoundEnabled(audio.current?.state === "running"); };
+    function initialise() {
+      if (disposed) return;
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        if (!audio.current || audio.current.state === "closed") {
+          audio.current = new Audio();
+          audio.current.addEventListener("statechange", sync);
+        }
+        if (audio.current.state !== "running") audio.current.resume().then(sync).catch(sync);
+        else sync();
+      } catch { sync(); }
+    }
+    const onReturn = () => { if (document.visibilityState === "visible") initialise(); };
+    document.addEventListener("pointerup", initialise, true);
+    document.addEventListener("keydown", initialise, true);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", initialise);
+    initialise();
+    return () => {
+      disposed = true;
+      document.removeEventListener("pointerup", initialise, true);
+      document.removeEventListener("keydown", initialise, true);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", initialise);
+      const ctx = audio.current;
+      audio.current = null;
+      if (ctx) { ctx.removeEventListener("statechange", sync); ctx.close().catch(() => {}); }
+    };
+  }, []);
 
   useEffect(() => {
     if (!soundEnabled || !hasAlert) return;
@@ -189,17 +214,16 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
 
   const orders = result?.restaurant_slug === restaurantSlug && result.active ? result.orders : [];
   return <section className="admin-orders">
-    <div className="admin-order-alert" role="status">
-      <button type="button" onClick={enableSound}>{soundEnabled ? "Test order sound" : "Enable order sound"}</button>
-      {!soundEnabled && <span>Enable sound once after login.</span>}
-      {alerts.map(r => <button key={r.slug} type="button" onClick={() => {onSwitch(r.slug); onOpen();}}>{r.name}: {counts[r.slug]} new order(s)</button>)}
-      {!hasAlert && result && <span>No unacknowledged orders</span>}
+    <div className="admin-order-alert" data-pending={hasAlert ? "yes" : "no"} role="status">
+      {hasAlert && !soundEnabled && <span className="admin-sound-status" data-running="no" role="alert">Order sound unavailable. Check browser audio.</span>}
+      {alerts.map(r => <button key={r.slug} type="button" onClick={() => {onSwitch(r.slug); onOpen();}}>{r.name}: {counts[r.slug]} order(s) awaiting acceptance</button>)}
+      {!hasAlert && result && <span>No orders awaiting acceptance</span>}
       {!active && <button type="button" onClick={onOpen}>View orders</button>}
       {error && <span role="alert">{error} <button type="button" onClick={load}>Refresh</button></span>}
     </div>
     {active && <><h2>Takeaway Orders</h2><p>Review each order and follow the next action. Orders refresh automatically every 10 seconds.</p>
-      {!result || result.restaurant_slug !== restaurantSlug || !result.active ? <p>Loading orders…</p> : !orders.length ? <p>No active or recently collected orders.</p> : <div className="admin-order-grid">{orders.map(order => <OrderCard key={`${restaurantSlug}:${order.id}`} order={order} busy={busy || Boolean(error)} act={act}/>)}</div>}
-      {orders.length === 100 && <p>Showing the first 100 prioritised orders. New unacknowledged orders appear first.</p>}
+      {!result || result.restaurant_slug !== restaurantSlug || !result.active ? <p>Loading orders…</p> : !orders.length ? <p>No active or recent orders.</p> : <div className="admin-order-grid">{orders.map(order => <OrderCard key={`${restaurantSlug}:${order.id}`} order={order} busy={busy || Boolean(error)} act={act}/>)}</div>}
+      {orders.length === 100 && <p>Showing the first 100 prioritised orders. Orders awaiting acceptance appear first.</p>}
     </>}
   </section>;
 }

@@ -699,3 +699,32 @@
  .admin-layout .admin-sidebar,.admin-layout .admin-nav-item,.admin-layout .admin-order-actions button,.admin-layout .admin-call-customer {transition:none;}
 }
 /* END RAMYAS_ADMIN_UI_V1 */
+
+/* RAMYAS_FINAL_SIX_ADMIN */
+.admin-layout {background:#edf1e7; color:#18372c;}
+.admin-layout .admin-sidebar {background:linear-gradient(160deg,#12382b,#164b36 70%,#0c3024);}
+.admin-layout .admin-topbar {background:#164b36;color:#fff;border-bottom:3px solid #e1ed83;}
+.admin-layout .admin-topbar h1,.admin-layout .admin-topbar p,.admin-layout .admin-topbar p strong {color:#fff;}
+.admin-layout .admin-content {background:transparent;}
+.admin-layout .menu-page-header {background:#fff;padding:18px;border-radius:16px;border-left:5px solid #164b36;}
+.admin-layout .menu-category-panel,.admin-layout .menu-items-panel {background:#fff;}
+.admin-layout .menu-panel-heading {padding-bottom:12px;border-bottom:1px solid #dce5da;}
+.admin-layout .menu-count {background:#e1ed83;color:#12382b;border-radius:20px;padding:6px 10px;}
+.admin-layout .menu-category-chip {background:#f4f7ec;border-color:#cfdcc6;}
+.admin-layout .menu-food-card[data-availability="AVAILABLE"] {background:#f0f9ef;border:1px solid #b5d8b8;border-top:4px solid #278044;}
+.admin-layout .menu-food-card[data-availability="TEMP_UNAVAILABLE"] {background:#fff6e3;border:1px solid #e4c68d;border-top:4px solid #b77916;}
+.admin-layout .menu-food-card[data-availability="SOLD_OUT"] {background:#fff0ee;border:1px solid #e4b5b2;border-top:4px solid #b91c1c;}
+.admin-layout .menu-food-card[data-visible="no"] {border-style:dashed;}
+.admin-layout .admin-visibility-pill {width:fit-content;padding:5px 8px;border-radius:8px;background:#fff;border:1px solid currentColor;}
+.admin-layout .menu-food-type.veg {background:#dcefdc;color:#166534;}
+.admin-layout .menu-food-type.nonveg {background:#f9dddd;color:#991b1b;}
+.admin-layout [data-availability="AVAILABLE"] .menu-availability {background:#dcf0dd;color:#166534;}
+.admin-layout [data-availability="TEMP_UNAVAILABLE"] .menu-availability {background:#ffedc5;color:#92400e;}
+.admin-layout [data-availability="SOLD_OUT"] .menu-availability {background:#f8d9d9;color:#991b1b;}
+.admin-layout .menu-toggle-button {min-height:42px;border:1px solid #a8b8a7;background:#fff;color:#18372c;border-radius:9px;}
+.admin-layout .admin-order-alert[data-pending="yes"] {background:#fff1c8;border:2px solid #c48a20;color:#673b05;}
+.admin-layout .admin-sound-status {font-weight:700;}
+.admin-layout .admin-sound-status[data-running="no"] {color:#854d0e;}
+.admin-login-page {background:linear-gradient(140deg,#12382b,#2c6749);}
+.admin-login-page .admin-login-card {border-top-color:#e1ed83;box-shadow:0 15px 50px #08291c40;}
+@media(max-width:600px){.admin-layout .menu-page-header{padding:12px;}}
