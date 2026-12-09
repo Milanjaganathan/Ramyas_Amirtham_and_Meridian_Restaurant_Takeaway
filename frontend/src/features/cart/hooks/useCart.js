@@ -38,6 +38,11 @@ function readCart(storageKey) {
   }
 }
 
+export function readRestaurantCart(slug) {
+  return slug === "amirtham" || slug === "meridian"
+    ? readCart(`${slug}_takeaway_cart_v1`) : {};
+}
+
 function toPaise(value) {
   if (
     value === null ||

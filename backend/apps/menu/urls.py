@@ -85,3 +85,12 @@ urlpatterns += [
         name="restaurant-offer",
     ),
 ]
+
+
+from apps.menu.grouping import MenuGroupConfigurationView
+
+urlpatterns += [path("restaurants/<slug:restaurant_slug>/menu-groups/", MenuGroupConfigurationView.as_view(), name="restaurant-menu-groups")]
+
+from apps.menu.variants import MenuVariantConfigurationView
+
+urlpatterns += [path("restaurants/<slug:restaurant_slug>/menu-variants/", MenuVariantConfigurationView.as_view(), name="restaurant-menu-variants")]

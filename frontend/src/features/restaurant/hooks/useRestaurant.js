@@ -92,6 +92,8 @@ export default function useRestaurant(slug = "amirtham") {
       // Preserve the existing App.jsx data structure.
       const normalized = {
         ...data.restaurant,
+        menuGroups: Array.isArray(data.menu_groups) ? data.menu_groups : [],
+        variantGroups: Array.isArray(data.variant_groups) ? data.variant_groups : [],
 
         categories: data.categories.map(
           (category) => ({

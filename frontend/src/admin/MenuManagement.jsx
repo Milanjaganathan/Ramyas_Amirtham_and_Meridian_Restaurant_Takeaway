@@ -1,3 +1,5 @@
+import MenuVariantManagement from "./MenuVariantManagement";
+import MenuGroupManagement from "./MenuGroupManagement";
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -562,6 +564,9 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
           {success}
         </div>
       )}
+
+      <MenuGroupManagement baseUrl={BASE_URL} categories={categories} apiRequest={apiRequest} />
+      <MenuVariantManagement key={BASE_URL} baseUrl={BASE_URL} items={items} apiRequest={apiRequest} />
 
       <section className="menu-category-panel">
         <div className="menu-panel-heading">

@@ -1,4 +1,7 @@
+from ipaddress import ip_address
+
 from rest_framework import status
+from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -17,14 +20,49 @@ from apps.dashboard.serializers import (
 )
 
 
+class CmsClientThrottle(SimpleRateThrottle):
+    """Only trust the final forwarded hop from the verified local reverse proxy.
+
+    Deployment must verify the backend is loopback-only and Nginx appends or
+    overwrites X-Forwarded-For. Direct non-loopback clients cannot spoof keys.
+    DRF cache throttles are best-effort, not a hard distributed limit.
+    """
+    def get_cache_key(self, request, view):
+        peer = request.META.get("REMOTE_ADDR", "")
+        try:
+            address = ip_address(peer)
+        except ValueError:
+            return self.cache_format % {"scope": self.scope, "ident": "unknown"}
+        if address.is_loopback:
+            forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[-1].strip()
+            if forwarded:
+                try:
+                    address = ip_address(forwarded)
+                except ValueError:
+                    pass
+        return self.cache_format % {"scope": self.scope, "ident": str(address)}
+
+
+class CmsLoginThrottle(CmsClientThrottle):
+    scope = "ramyas_cms_login"
+    rate = "5/min"
+
+
+class CmsRefreshThrottle(CmsClientThrottle):
+    scope = "ramyas_cms_refresh"
+    rate = "30/min"
+
+
 class AmirthamLoginView(TokenObtainPairView):
     serializer_class = AmirthamTokenObtainPairSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [CmsLoginThrottle]
 
 
 class AmirthamTokenRefreshView(TokenRefreshView):
     serializer_class = AmirthamTokenRefreshSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [CmsRefreshThrottle]
 
 
 class AmirthamMeView(APIView):

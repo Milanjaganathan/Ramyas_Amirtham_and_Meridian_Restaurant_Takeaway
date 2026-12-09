@@ -276,6 +276,7 @@ export default function AdminApp() {
   const [activePage, setActivePage] = useState("orders");
   const [checking, setChecking] = useState(Boolean(getAuthTokens().access));
   const [profileError, setProfileError] = useState("");
+  const [profileRetry, setProfileRetry] = useState(0);
 
   function logout() {
     clearAuthTokens();
@@ -329,7 +330,7 @@ export default function AdminApp() {
         if (!cancelled) {
           setProfile(null);
           setProfileError(error.message || "Session expired. Please log in again.");
-          logout();
+          if (error.code !== "REFRESH_THROTTLED") logout();
         }
       } finally {
         if (!cancelled) {
@@ -343,7 +344,7 @@ export default function AdminApp() {
     return () => {
       cancelled = true;
     };
-  }, [tokens.access]);
+  }, [tokens.access, profileRetry]);
 
   function handleLogin(newTokens) {
     setTokens(newTokens);
@@ -356,6 +357,16 @@ export default function AdminApp() {
       <div className="admin-loading">
         <LoaderCircle className="admin-spin" size={30} />
         <p>Checking admin session...</p>
+      </div>
+    );
+  }
+
+  if (tokens.access && !profile && profileError) {
+    return (
+      <div className="admin-loading" role="status">
+        <p>{profileError}</p>
+        <button type="button" onClick={() => setProfileRetry(value => value + 1)}>Retry session check</button>
+        <button type="button" onClick={logout}>Log out</button>
       </div>
     );
   }

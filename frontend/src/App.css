@@ -2777,3 +2777,127 @@ body:has(.site-header[data-restaurant="meridian"]) .site-footer {background:#0e3
  body:has(.site-header[data-restaurant="meridian"]) .popular-section {padding:12px;}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference){body:has(.site-header[data-restaurant="meridian"]) .menu-card:not(.is-unavailable):hover{box-shadow:0 9px 22px #12382b24;}}
+
+/* Restaurant photography hero: scoped to the customer hero only. */
+body:has(.ramyas-brand-nav) .hero-section.dining-hero {
+  --hero-ink: #132c23;
+  --hero-tint: #254c39;
+  --hero-accent: #e9e9aa;
+  isolation: isolate;
+  min-height: clamp(400px, 42vw, 510px);
+  padding: clamp(30px, 4vw, 58px);
+  background: var(--hero-ink);
+}
+body:has(.ramyas-brand-nav) .hero-section.dining-hero[data-hero-restaurant="meridian"] {
+  --hero-ink: #1d241d;
+  --hero-tint: #433b2b;
+  --hero-accent: #f2d8a0;
+}
+.dining-hero .dining-hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center center;
+  z-index: 0;
+}
+body:has(.ramyas-brand-nav) .dining-hero .hero-overlay {
+  z-index: 1;
+  background: linear-gradient(90deg, var(--hero-ink) 0%, color-mix(in srgb, var(--hero-ink) 94%, transparent) 24%, color-mix(in srgb, var(--hero-tint) 79%, transparent) 47%, transparent 88%);
+}
+body:has(.ramyas-brand-nav) .dining-hero .hero-content {
+  max-width: min(570px, 65%);
+  animation: none;
+}
+body:has(.ramyas-brand-nav) .dining-hero .hero-content .eyebrow {
+  background: transparent;
+  border: 0;
+  color: var(--hero-accent);
+  padding: 0;
+  font: 700 11px/1.5 system-ui, sans-serif;
+  letter-spacing: .16em;
+}
+body:has(.ramyas-brand-nav) .dining-hero .hero-content h1 {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  font-size: clamp(39px, 5vw, 68px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -.035em;
+  color: #fffdf5;
+  margin: 16px 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+.dining-hero-accent { display: block; font-style: italic; color: var(--hero-accent); }
+body:has(.ramyas-brand-nav) .dining-hero .hero-content p {
+  font: 400 16px/1.65 system-ui, sans-serif;
+  color: #fffdf5;
+  max-width: 420px;
+}
+body:has(.ramyas-brand-nav) .dining-hero .primary-button {
+  background: var(--hero-accent);
+  color: #18251d;
+  border-radius: 999px;
+  padding: 13px 23px;
+}
+body:has(.ramyas-brand-nav) .dining-hero .primary-button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@keyframes ramyasDiningHeroReveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dining-hero .hero-content > .eyebrow { animation: ramyasDiningHeroReveal .42s ease-out both; }
+  .dining-hero .hero-content > h1 { animation: ramyasDiningHeroReveal .55s .07s ease-out both; }
+  .dining-hero .hero-content > p { animation: ramyasDiningHeroReveal .55s .14s ease-out both; }
+  .dining-hero .hero-content > .primary-button { animation: ramyasDiningHeroReveal .5s .2s ease-out both; }
+}
+@media (max-width: 700px) {
+  body:has(.ramyas-brand-nav) .hero-section.dining-hero {
+    min-height: 0;
+    padding: clamp(145px, 45vw, 230px) 23px 29px;
+    align-items: flex-end;
+    border-radius: 18px;
+  }
+  .dining-hero .dining-hero-photo {
+    height: auto;
+    aspect-ratio: 902 / 380;
+    min-height: 175px;
+    object-position: center top;
+  }
+  body:has(.ramyas-brand-nav) .dining-hero .hero-overlay {
+    background: linear-gradient(180deg, transparent 0, color-mix(in srgb, var(--hero-ink) 12%, transparent) 90px, var(--hero-ink) clamp(175px, 52vw, 290px));
+  }
+  body:has(.ramyas-brand-nav) .dining-hero .hero-content { max-width: 100%; }
+  body:has(.ramyas-brand-nav) .dining-hero .hero-content h1 { font-size: clamp(34px, 8.4vw, 49px); }
+  body:has(.ramyas-brand-nav) .dining-hero .hero-content p { font-size: 14px; margin-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dining-hero .hero-content > * { animation: none !important; transition: none !important; }
+}
+
+/* Restaurant contact footer: scoped to the compact customer footer only. */
+.ramyas-restaurant-footer .footer-main {
+  grid-template-columns: 1.15fr 1fr 1.1fr;
+  align-items: stretch;
+  padding-block: 24px;
+}
+.ramyas-restaurant-footer .footer-detail { align-items: flex-start; }
+.ramyas-restaurant-footer .footer-detail > svg { margin-top: 2px; }
+.ramyas-restaurant-footer .footer-detail strong { font-size: 15px; line-height: 1.4; }
+.ramyas-restaurant-footer .footer-detail span,
+.ramyas-restaurant-footer .footer-detail a { font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.ramyas-restaurant-footer .footer-detail a {
+  color: #f1ebae;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+.ramyas-restaurant-footer a:focus-visible { outline: 2px solid #f1ebae; outline-offset: 3px; }
+.ramyas-restaurant-footer .footer-bottom { text-align: center; }
+.ramyas-restaurant-footer .footer-bottom > div:empty { display: none; }
+@media (max-width: 760px) {
+  .ramyas-restaurant-footer .footer-main { display: flex; flex-direction: column; padding: 12px 20px; gap: 0; }
+  .ramyas-restaurant-footer .footer-detail { padding: 14px 0; border-right: 0; }
+  .ramyas-restaurant-footer .footer-detail span,
+  .ramyas-restaurant-footer .footer-detail a { font-size: 13px; }
+  .ramyas-restaurant-footer .footer-bottom { font-size: 12px; padding: 14px 20px; }
+}

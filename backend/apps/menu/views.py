@@ -1,8 +1,11 @@
+from collections.abc import Mapping
+
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import (
     JSONParser,
     FormParser,
@@ -116,7 +119,10 @@ class MenuItemListCreateView(
         category_id = self.request.query_params.get("category")
 
         if category_id:
-            queryset = queryset.filter(category_id=category_id)
+            if (not category_id.isascii() or not category_id.isdecimal()
+                    or len(category_id) > 19 or not 1 <= int(category_id) <= 9223372036854775807):
+                raise ValidationError({"category": "Enter a valid positive category ID."})
+            queryset = queryset.filter(category_id=int(category_id))
 
         return queryset
 
@@ -188,7 +194,14 @@ class PublicAmirthamMenuView(APIView):
             pricing_now,
         )
 
+        from apps.menu.grouping import group_configuration
+        public_categories = serializer.data
+        public_groups = group_configuration(restaurant, {c["id"] for c in public_categories}, public=True)["groups"]
+
+        from apps.menu.variants import variant_configuration
         response = Response({
+            "variant_groups": variant_configuration(restaurant, public_categories)["groups"],
+            "menu_groups": public_groups,
             "restaurant": {
                 "name": restaurant.name,
                 "slug": restaurant.slug,
@@ -288,6 +301,8 @@ class RestaurantWebsiteOfferView(
         return Response(serializer.data)
 
     def patch(self, request, *args, **kwargs):
+        if not isinstance(request.data, Mapping):
+            raise ValidationError({"detail": "Expected a JSON object or form fields."})
         restaurant = self.get_restaurant()
 
         serializer = RestaurantWebsiteOfferSerializer(

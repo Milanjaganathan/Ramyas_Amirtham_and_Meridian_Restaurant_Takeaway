@@ -231,3 +231,20 @@ class MenuItem(models.Model):
 
     def __str__(self):
         return self.name
+
+class MenuGroupConfiguration(models.Model):
+    """Presentation only; never changes food category or availability records."""
+    restaurant = models.OneToOneField(
+        Restaurant, on_delete=models.CASCADE, related_name="menu_group_configuration"
+    )
+    groups = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+
+
+class MenuVariantConfiguration(models.Model):
+    """Display-only groups of separately priced, orderable existing menu items."""
+    restaurant = models.OneToOneField(
+        Restaurant, on_delete=models.CASCADE, related_name="menu_variant_configuration"
+    )
+    groups = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=0)
