@@ -296,6 +296,7 @@ def public_receipt(order):
         "payment_status": order.payment_status,
         "total": str(order.total),
         "ready_by": order.ready_by,
+        "created_at": order.created_at.isoformat(),
         "prep_minutes": order.prep_minutes,
     }
 

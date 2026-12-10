@@ -1,0 +1,76 @@
+/* Scoped hospitality hero; no global reset, package or font downloads. */
+.hospitality-hero { --h-dark:#293b0a;--h-dark2:#302512;--h-gold:#f5d56c;--h-ivory:#fff3d6;position:relative;isolation:isolate;width:100%;background:var(--h-dark);color:var(--h-ivory); }
+.hospitality-hero[data-hospitality="meridian"] {--h-dark:#2b1008;--h-dark2:#39180c;--h-gold:#f5b94f;}
+.hospitality-stage {position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:clamp(580px,43vw,850px);}
+.hospitality-picture,.hospitality-photo,.hospitality-shade {position:absolute;inset:0;width:100%;height:100%;}
+.hospitality-picture {z-index:-2;overflow:hidden;}
+.hospitality-photo {object-fit:cover;object-position:center right;display:block;}
+.hospitality-shade {z-index:-1;background:linear-gradient(0deg,var(--h-dark) 0%,transparent 26%),linear-gradient(90deg,rgba(35,29,12,.95) 0%,rgba(46,35,14,.83) 24%,rgba(46,35,14,.25) 55%,transparent 86%);}
+[data-hospitality="meridian"] .hospitality-shade {background:linear-gradient(0deg,#2b1008 0%,transparent 28%),linear-gradient(90deg,#2b1008f5 0%,#39180cd9 25%,#39180c55 56%,transparent 86%);}
+body:has(.ramyas-brand-nav) .hospitality-hero .hospitality-header {position:relative;z-index:6;background:linear-gradient(180deg,#160d08a8,transparent);border:0;box-shadow:none;min-height:0;height:auto;color:#fff3d6;}
+body:has(.ramyas-brand-nav) .hospitality-hero .header-inner {width:100%;max-width:none;padding:12px 4.5%;min-height:76px;gap:12px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);}
+body:has(.ramyas-brand-nav) .hospitality-hero .header-inner .brand-logo {width:clamp(110px,13vw,190px);height:55px;object-fit:contain;}
+body:has(.ramyas-brand-nav) .hospitality-hero .ramyas-brand-links {border:1px solid #fff3d6;background:transparent;padding:2px;gap:2px;}
+body:has(.ramyas-brand-nav) .hospitality-hero .ramyas-brand-links a {background:#fff3d6;color:#2b1008;padding:7px 20px;min-height:38px;}
+body:has(.ramyas-brand-nav) .hospitality-hero .ramyas-brand-links a[aria-current="page"] {background:#3e5311;color:white;box-shadow:none;}
+body:has(.ramyas-brand-nav) .hospitality-hero[data-hospitality="meridian"] .ramyas-brand-links a[aria-current="page"] {background:#650d0d;color:white;}
+body:has(.ramyas-brand-nav) .hospitality-hero .veg-pill {background:#2b10082c;color:#fff3d6;border:1px solid var(--h-gold);font-weight:600;}
+.hospitality-hero .veg-pill svg,.hospitality-hero .location-pill svg {color:var(--h-gold);}
+.hospitality-location {position:relative;border-left:1px solid #e9ac5580;padding-left:12px;}
+.hospitality-hero .location-pill {cursor:pointer;color:#fff3d6;list-style:none;white-space:nowrap;max-width:none;}
+.hospitality-location summary::-webkit-details-marker {display:none;}
+.hospitality-location-panel {position:absolute;top:calc(100% + 12px);right:0;width:min(260px,82vw);padding:14px;background:#fff3d6;color:#2b1008;border:1px solid #e9ac55;border-radius:9px;box-shadow:0 8px 24px #0004;z-index:10;font-size:13px;}
+.hospitality-location-panel p {margin:8px 0;line-height:1.5;}
+.hospitality-location-panel a {color:#65331d;font-weight:700;text-decoration:underline;}
+.hospitality-content {position:relative;margin:clamp(38px,5vw,90px) 4.5% 0;width:min(620px,58%);color:#fff3d6;}
+.hospitality-eyebrow {display:flex;align-items:center;gap:13px;color:#fff3d6;font-size:clamp(11px,1.1vw,15px);letter-spacing:.15em;font-weight:600;}
+.hospitality-eyebrow::after,.hospitality-hero[data-hospitality="meridian"] .hospitality-eyebrow::before {content:"";width:clamp(22px,4vw,65px);height:1px;background:var(--h-gold);}
+.hospitality-content h1 {font:500 clamp(42px,5vw,76px)/1.02 Georgia,"Palatino Linotype",serif;letter-spacing:-.035em;color:#fff3d6;margin:18px 0 0;}
+.hospitality-content h1 span {display:block;color:var(--h-gold);font-style:italic;}
+[data-hospitality="meridian"] .hospitality-content h1 {font-style:italic;}
+.hospitality-content h1::after {content:"";display:block;width:min(210px,45%);height:13px;margin:10px 0 0 18%;border-top:3px solid var(--h-gold);border-radius:50%;transform:rotate(-3deg);}
+.hospitality-content p {max-width:390px;font-size:clamp(16px,1.3vw,20px);line-height:1.5;margin:10px 0 22px;color:#fff3d6;}
+.hospitality-cta {display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:54px;min-width:min(265px,100%);padding:12px 23px;border-radius:999px;background:linear-gradient(115deg,#ffd88b,#f5b94f);color:#2b1008;text-decoration:none;font-weight:800;font-size:16px;}
+[data-hospitality="amirtham"] .hospitality-cta {background:#fff3d6;color:#293b0a;border:1px solid #f5d56c;}
+.hospitality-promotion {margin-top:12px;}.hospitality-promotion .hero-offer {margin:0;width:100px;height:76px;}.hospitality-promotion .hero-offer strong {font-size:25px;}.hospitality-promotion .hero-offer span {font-size:9px;}
+.hospitality-bottom {display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(14px,3vw,40px);padding:12px 4.5% 24px;margin-top:auto;}
+.hospitality-food {display:block;width:min(29vw,370px);height:auto;align-self:flex-end;flex:none;}
+.hospitality-features {display:flex;list-style:none;margin:0;padding:0;align-items:stretch;gap:0;min-width:0;}
+.hospitality-features li {display:flex;align-items:center;gap:10px;padding:8px clamp(10px,1.3vw,23px);border-right:1px solid #e9ac5570;color:#fff3d6;font-size:clamp(12px,1vw,15px);line-height:1.35;min-width:0;}
+.hospitality-features li:first-child {padding-left:0;}.hospitality-features li:last-child {border:0;padding-right:0;}.hospitality-features svg {flex:none;color:var(--h-gold);}.hospitality-features span {max-width:115px;}
+body:has(.ramyas-brand-nav) .hospitality-hero .category-strip-section {width:100%;max-width:none;margin:0;padding:0 4.5% 24px;background:linear-gradient(180deg,var(--h-dark),var(--h-dark2));}
+.hospitality-category-title {display:flex;justify-content:center;align-items:center;gap:clamp(12px,2vw,30px);font:italic 500 clamp(24px,3vw,38px)/1.2 Georgia,serif;color:#fff3d6;margin:0;padding:12px 0 20px;text-align:center;}
+.hospitality-category-title::before,.hospitality-category-title::after {content:"";width:clamp(20px,7vw,120px);height:1px;background:var(--h-gold);}
+body:has(.ramyas-brand-nav) .hospitality-hero .category-strip {display:flex;gap:8px;overflow-x:auto;padding:3px 2px 9px;scrollbar-width:thin;scrollbar-color:var(--h-gold) var(--h-dark);}
+body:has(.ramyas-brand-nav) .hospitality-hero .category-tile {flex:1 0 100px;min-width:0;border:1px solid #e9ac55b3;border-radius:15px;background:var(--h-dark);color:#fff3d6;padding:5px 4px 10px;gap:6px;}
+body:has(.ramyas-brand-nav) .hospitality-hero .category-image {width:100%;height:auto;aspect-ratio:1.35;max-height:115px;border-radius:10px;overflow:hidden;background:var(--h-dark);}
+.hospitality-hero .amirtham-category-art {display:block;width:100%;height:100%;background-size:1000% 100%;background-repeat:no-repeat;}
+.hospitality-hero .category-tile strong {font-size:clamp(10px,.88vw,13px);line-height:1.25;text-transform:uppercase;overflow-wrap:anywhere;color:#fff3d6;}
+.hospitality-hero .category-tile[aria-pressed="true"] {outline:2px solid var(--h-gold);outline-offset:-3px;background:var(--h-dark2);}
+.hospitality-hero :is(a,button,summary):focus-visible {outline:3px solid #fff3d6;outline-offset:3px;}
+body:has(.site-header[data-restaurant="meridian"]) {--customer-primary:#71391c;--customer-primary-dark:#39180c;--customer-soft:#f2e4d1;--customer-text:#392116;--foodee-blue:#71391c;--foodee-blue-dark:#39180c;--foodee-lime:#f5b94f;--foodee-accent:#f7d99c;--foodee-ink:#392116;--foodee-muted:#70584a;--foodee-bg:#f4e6d7;--foodee-soft:#f2e4d1;--foodee-border:#e3cfb7;background:#f4e6d7;color:#392116;}
+body:has(.site-header[data-restaurant="meridian"]) :is(.section-heading h2,.category-heading h3,.food-name-row h3,.food-price strong) {color:#39180c;}
+body:has(.site-header[data-restaurant="meridian"]) .food-description {color:#70584a;}
+body:has(.site-header[data-restaurant="meridian"]) .menu-card {background:#fffaf2;border-color:#e3cfb7;}
+body:has(.site-header[data-restaurant="meridian"]) .menu-card.is-unavailable {background:#eee1d3;}
+body:has(.site-header[data-restaurant="meridian"]) .takeaway-add-button:not(:disabled) {background:#71391c;color:#fff3d6;border-color:#71391c;}
+body:has(.site-header[data-restaurant="meridian"]) :is(.cart-bar,.site-footer,.tracking-summary) {background:#39180c;border-color:#39180c;color:#fff3d6;}
+body:has(.site-header[data-restaurant="meridian"]) :is(.cart-panel,.cart-panel-header) {background:#fffaf2;}
+body:has(.site-header[data-restaurant="meridian"]) .footer-bottom {background:#2b1008;}
+@media(min-width:1050px) {.hospitality-hero{display:flex;flex-direction:column;min-height:100svh;}.hospitality-stage{flex:1 0 auto;}}
+@media(max-width:1050px) {.hospitality-content{width:min(620px,72%);}.hospitality-bottom{flex-wrap:wrap;}.hospitality-food{width:240px;}.hospitality-features li{padding:8px 12px;}}
+@media(max-width:700px) {
+ body:has(.ramyas-brand-nav) .hospitality-hero .header-inner{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;padding:10px 14px;gap:9px;}
+ body:has(.ramyas-brand-nav) .hospitality-hero .header-inner .brand-logo{width:clamp(88px,30vw,130px);height:42px;}
+ body:has(.ramyas-brand-nav) .hospitality-hero .header-right{gap:6px;flex-wrap:nowrap;}.hospitality-hero .header-right .veg-pill{font-size:10px;padding:5px 7px;gap:3px;}.hospitality-hero .header-right .veg-pill svg{width:12px;}
+ .hospitality-location{padding-left:6px;}.hospitality-hero .location-pill{font-size:11px;gap:2px;}.hospitality-hero .location-pill svg{width:13px;}
+ body:has(.ramyas-brand-nav) .hospitality-hero .ramyas-brand-nav{grid-row:2;grid-column:1/-1;justify-self:center;}.hospitality-hero .ramyas-brand-links{width:min(280px,92vw);}
+ .hospitality-stage{min-height:0;}.hospitality-photo{object-position:65% center;}.hospitality-shade,[data-hospitality="meridian"] .hospitality-shade{background:linear-gradient(0deg,var(--h-dark) 0%,#20130b80 50%,#1b100a77 100%),linear-gradient(90deg,#1d160dcc,transparent 100%);}
+ .hospitality-content{margin:clamp(38px,10vw,65px) 20px 0;width:auto;}.hospitality-content h1{font-size:clamp(34px,9vw,44px);}.hospitality-content p{font-size:15px;}.hospitality-cta{min-height:48px;min-width:0;font-size:15px;}
+ .hospitality-bottom{padding:22px 20px;gap:16px;}.hospitality-food{width:min(270px,85%);}.hospitality-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:10px 12px;}.hospitality-features li{border:0;padding:0!important;font-size:12px;}.hospitality-features svg{width:25px;}.hospitality-features span{max-width:none;}
+ body:has(.ramyas-brand-nav) .hospitality-hero .category-strip-section{padding:0 14px 17px;}.hospitality-category-title{gap:10px;}.hospitality-category-title::before,.hospitality-category-title::after{width:25px;}
+ body:has(.ramyas-brand-nav) .hospitality-hero .category-tile{flex:0 0 108px;}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.hospitality-hero :is(.hospitality-cta,.category-tile):hover{transform:translateY(-2px);box-shadow:0 5px 14px #0003;}}
+@media(prefers-reduced-motion:no-preference){.hospitality-hero :is(.hospitality-cta,.category-tile),body:has(.hospitality-hero) .menu-card:not(.is-unavailable){transition:transform .16s ease,box-shadow .16s ease;}.hospitality-hero :is(.hospitality-cta,.category-tile):active,body:has(.hospitality-hero) .menu-card:not(.is-unavailable):active{transform:scale(.98);}}
+@media(prefers-reduced-motion:reduce){html:has(.hospitality-hero){scroll-behavior:auto;}.hospitality-hero :is(.hospitality-cta,.category-tile),body:has(.hospitality-hero) .menu-card{transition:none!important;animation:none!important;transform:none!important;}}

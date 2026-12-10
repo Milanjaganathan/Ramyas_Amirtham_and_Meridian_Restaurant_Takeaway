@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "./auth";
+import orderAlertUrl from "../assets/new-order-alert.mp3";
 
 const labels = {AWAITING_CONFIRMATION:"Order Received", ACCEPTED:"Order Accepted", PREPARING:"Preparing Food", READY:"Ready for Pickup", COLLECTED:"Order Collected"};
 const dateTime = value => value ? new Date(value).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"}) + " IST" : "";
@@ -103,6 +104,8 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
   const [busy, setBusy] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const audio = useRef(null);
+  const alertBuffer = useRef(null);
+  const alertPlayback = useRef(null);
   const currentRequest = useRef(null);
   const actionBusy = useRef(false);
   const context = useRef({restaurantSlug, active});
@@ -147,6 +150,19 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
   function beep() {
     const ctx = audio.current;
     if (!ctx || ctx.state !== "running") return;
+    if (alertPlayback.current) return;
+    if (alertBuffer.current?.ctx === ctx) {
+      const source = ctx.createBufferSource();
+      source.buffer = alertBuffer.current.buffer;
+      source.connect(ctx.destination);
+      alertPlayback.current = source;
+      source.onended = () => {
+        if (alertPlayback.current === source) alertPlayback.current = null;
+        source.disconnect();
+      };
+      try { source.start(); return; }
+      catch { alertPlayback.current = null; source.disconnect(); }
+    }
     const oscillator = ctx.createOscillator();
     const gain = ctx.createGain();
     oscillator.frequency.value = 740;
@@ -158,6 +174,7 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
 
   useEffect(() => {
     let disposed = false;
+    const download = new AbortController();
     const sync = () => { if (!disposed) setSoundEnabled(audio.current?.state === "running"); };
     function initialise() {
       if (disposed) return;
@@ -167,6 +184,18 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
         if (!audio.current || audio.current.state === "closed") {
           audio.current = new Audio();
           audio.current.addEventListener("statechange", sync);
+          const ctx = audio.current;
+          alertBuffer.current = null;
+          fetch(orderAlertUrl, {signal: download.signal})
+            .then(response => {
+              if (!response.ok) throw new Error("Order alert audio unavailable");
+              return response.arrayBuffer();
+            })
+            .then(bytes => ctx.decodeAudioData(bytes))
+            .then(buffer => {
+              if (!disposed && audio.current === ctx) alertBuffer.current = {ctx, buffer};
+            })
+            .catch(() => { /* Keep the existing oscillator fallback. */ });
         }
         if (audio.current.state !== "running") audio.current.resume().then(sync).catch(sync);
         else sync();
@@ -180,6 +209,11 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
     initialise();
     return () => {
       disposed = true;
+      download.abort();
+      alertBuffer.current = null;
+      const source = alertPlayback.current;
+      alertPlayback.current = null;
+      if (source) { try { source.stop(); } catch { /* Already stopped. */ } }
       document.removeEventListener("pointerup", initialise, true);
       document.removeEventListener("keydown", initialise, true);
       document.removeEventListener("visibilitychange", onReturn);
@@ -194,7 +228,12 @@ export default function OrderManagement({ restaurantSlug, restaurants, active, o
     if (!soundEnabled || !hasAlert) return;
     beep();
     const timer = setInterval(beep, 2000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      const source = alertPlayback.current;
+      alertPlayback.current = null;
+      if (source) { try { source.stop(); } catch { /* Already stopped. */ } }
+    };
   }, [soundEnabled, hasAlert]);
 
   async function act(id, body) {

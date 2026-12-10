@@ -14,7 +14,7 @@ import useCart, { readRestaurantCart } from "./features/cart/hooks/useCart";
 import useCartPricing from "./features/cart/hooks/useCartPricing";
 import CheckoutForm from "./features/cart/components/CheckoutForm";
 import OrderReceipt from "./features/cart/components/OrderReceipt";
-import useOrderSubmission from "./features/cart/hooks/useOrderSubmission";
+import useOrderSubmission, { isFinishedOrder } from "./features/cart/hooks/useOrderSubmission";
 
 import { useMemo, useState } from "react";
 import {
@@ -42,13 +42,13 @@ import {
 
 import useRestaurant from "./features/restaurant/hooks/useRestaurant";
 
-import amirthamOfficialLogo from "./assets/ramyas-official/amirtham-official.webp";
+import amirthamOfficialLogo from "./assets/amirtham-brand-reference.webp";
 import meridianOfficialLogo from "./assets/ramyas-official/meridian-official.webp";
-import amirthamDiningHero from "./assets/amirtham-dining-hero.webp";
-import meridianDiningHero from "./assets/meridian-dining-hero.webp";
-import amirthamMobileHero from "./assets/amirtham-mobile-hero.webp";
-import meridianMobileHero from "./assets/meridian-mobile-hero.webp";
+import meridianAmberLogo from "./assets/meridian-amber-logo.webp";
+import { Sunrise, MoonStar, CupSoda, Soup, Sandwich, CookingPot, CakeSlice, ConciergeBell } from "lucide-react";
 import "./App.css";
+import MeridianHero from "./features/restaurant/components/MeridianHero";
+import AmirthamHero from "./features/restaurant/components/AmirthamHero";
 
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -60,133 +60,87 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
 const money = (value) => currencyFormatter.format(Number(value || 0));
 const EMPTY_CATEGORIES = [];
 
-function Header({ restaurant }) {
-  const address = restaurant.address || "Trichy";
-
+function Header({ restaurant, embedded = false }) {
+  const meridian = restaurant.slug === "meridian";
+  const address = restaurant.address || "13-D/2, Williams Road, Cantonment, Tiruchirappalli – 620001, Tamil Nadu";
+  const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(`${meridian ? "Meridian" : "Amirtham"} Restaurant, Ramyas Hotels, ${address}`);
   return (
-    <header className="site-header" data-restaurant={restaurant.slug}>
+    <header className={`site-header${embedded ? " hospitality-header" : ""}`} data-restaurant={restaurant.slug}>
       <div className="header-inner">
         <a href="#home" className="brand" aria-label={`${restaurant.name} home`}>
-          <img
-            src={restaurant.slug === "meridian" ? meridianOfficialLogo : amirthamOfficialLogo}
-            alt={restaurant.name}
-            className="brand-logo"
-          />
+          <img src={meridian ? (embedded ? meridianAmberLogo : meridianOfficialLogo) : amirthamOfficialLogo} alt={restaurant.name} className="brand-logo" />
         </a>
-
         <nav className="ramyas-brand-nav" aria-label="Choose restaurant">
           <div className="ramyas-brand-links">
-            <a href="/amirtham" aria-current={restaurant.slug === "amirtham" ? "page" : undefined}>Amirtham</a>
-            <a href="/meridian" aria-current={restaurant.slug === "meridian" ? "page" : undefined}>Meridian</a>
+            <a href="/amirtham" aria-current={!meridian ? "page" : undefined}>Amirtham</a>
+            <a href="/meridian" aria-current={meridian ? "page" : undefined}>Meridian</a>
           </div>
         </nav>
-
         <div className="header-right">
-          {restaurant.slug === "amirtham" && (
-            <span className="veg-pill"><span />Pure Veg</span>
-          )}
-
-          {restaurant.slug === "meridian" && (
-            <span className="veg-pill" style={{
-              background: "#fce8e6",
-              color: "#b91c1c"
-            }}>
-              <span style={{background: "#b91c1c"}} />
-              Veg &amp; Non-Veg
-            </span>
-          )}
-
-          <span className="location-pill">
-            <MapPin size={17} />
-            <span>{address.split(",")[0]}</span>
-            <ChevronDown size={15} />
-          </span>
+          <span className="veg-pill"><Leaf size={15} aria-hidden="true" />{meridian ? "Veg & Non-Veg" : "Pure Veg"}</span>
+          <details className="hospitality-location">
+            <summary className="location-pill"><MapPin size={17} aria-hidden="true" /><span>Trichy</span><ChevronDown size={14} aria-hidden="true" /></summary>
+            <div className="hospitality-location-panel"><strong>Ramyas Hotels</strong><p>{address}</p><a href={maps} target="_blank" rel="noopener noreferrer">Get Directions</a></div>
+          </details>
         </div>
       </div>
     </header>
   );
 }
 
-function Hero({ restaurant }) {
-  const meridian = restaurant.slug === "meridian";
-  const hero = meridian
-    ? { image: meridianDiningHero, eyebrow: "MERIDIAN • MULTI-CUISINE", title: "A world of flavour.", accent: "A table of joy.", description: "Discover delicious favourites from across cuisines, freshly prepared for every craving." }
-    : { image: amirthamDiningHero, eyebrow: "AMIRTHAM • PURE VEGETARIAN", title: "Pure flavours.", accent: "Happy hearts.", description: "Freshly prepared vegetarian favourites, made to brighten your day." };
-
-  return (
-    <section className="hero-section has-image dining-hero" data-hero-restaurant={restaurant.slug} id="home">
-      <picture style={{ display: "contents" }}>
-        <source media="(max-width: 700px)" srcSet={meridian ? meridianMobileHero : amirthamMobileHero} type="image/webp" />
-        <img className="dining-hero-photo" src={hero.image} alt="" width="902" height="380" fetchPriority="high" loading="eager" />
-      </picture>
-      <div className="hero-overlay" aria-hidden="true" />
-      <div className="hero-content">
-        {restaurant.promotion?.active && (
-          <div className="hero-offer">
-            <strong>
-              {restaurant.promotion.type === "FIXED"
-                ? money(restaurant.promotion.value)
-                : `${Number(
-                    restaurant.promotion.value
-                  )}%`}
-            </strong>
-            <span>SELECTED ITEMS</span>
-            <span>SPECIAL OFFER</span>
-          </div>
-        )}
-
-        <span className="eyebrow">
-          {meridian ? <Utensils size={15} /> : <Leaf size={15} />}
-          {hero.eyebrow}
-        </span>
-        <h1>{hero.title}<span className="dining-hero-accent">{hero.accent}</span></h1>
-        <p>{hero.description}</p>
-        <a href="#menu" className="primary-button">
-          Explore Our Menu
-          <ArrowRight size={19} />
-        </a>
-      </div>
-    </section>
-  );
+function Hero({ restaurant, children }) {
+  const promo = restaurant.promotion?.active ? (
+    <div className="hero-offer">
+      <strong>{restaurant.promotion.type === "FIXED" ? money(restaurant.promotion.value) : `${Number(restaurant.promotion.value)}%`}</strong>
+      <span>SELECTED ITEMS</span><span>SPECIAL OFFER</span>
+    </div>
+  ) : null;
+  const HeroComponent = restaurant.slug === "meridian" ? MeridianHero : AmirthamHero;
+  return <HeroComponent restaurant={restaurant} header={<Header restaurant={restaurant} embedded />} promotion={promo}>{children}</HeroComponent>;
 }
 
-function CategoryStrip({ categories, onSelect }) {
-  const categoryIcons = [
-    "🥗",
-    "🍛",
-    "🍚",
-    "🥤",
-    "🍮",
-    "🍽️",
-  ];
+function amberCategoryIcon(name) {
+  const value = String(name || "").toLowerCase();
+  if (/breakfast|tiffin/.test(value)) return Sunrise;
+  if (/dinner/.test(value)) return MoonStar;
+  if (/beverage|drink|juice|tea|coffee/.test(value)) return CupSoda;
+  if (/salad|vegetable/.test(value)) return Leaf;
+  if (/bread|roti|naan|chapati/.test(value)) return Sandwich;
+  if (/dessert|sweet|cake|ice cream/.test(value)) return CakeSlice;
+  if (/curry|gravy/.test(value)) return CookingPot;
+  if (/rice|noodle|biryani|biriyani|soup/.test(value)) return Soup;
+  if (/lunch|meal/.test(value)) return ConciergeBell;
+  return Utensils;
+}
+
+function CategoryStrip({ categories, onSelect, amirtham = false, selectedCategory }) {
+  if (!amirtham) {
+    return (
+      <section className="amber4-category-panel" aria-label="Menu categories">
+        <h2 className="amber4-category-title">Explore Our Menu</h2>
+        <div className="amber4-categories">
+          {categories.map((category) => {
+            const Icon = amberCategoryIcon(category.name);
+            return <button key={category.id} type="button" className="amber4-category" aria-pressed={selectedCategory === String(category.id)} onClick={() => onSelect(String(category.id))} title={category.name}>
+              <Icon size={31} strokeWidth={1.6} aria-hidden="true" />
+              <span>{category.name}</span>
+            </button>;
+          })}
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="category-strip-section">
-      <div className="category-strip">
-        {categories.map((category, index) => {
-          const image = category.items?.find(
-            (item) => item.image
-          )?.image;
-
-          return (
-            <button
-              className="category-tile"
-              key={category.id}
-              onClick={() => onSelect(String(category.id))}
-            >
-              <span className="category-image">
-                {image ? (
-                  <img src={image} alt={category.name} loading="lazy" decoding="async" />
-                ) : (
-                  <span className="category-emoji">
-                    {categoryIcons[index % categoryIcons.length]}
-                  </span>
-                )}
-              </span>
-
-              <strong>{category.name}</strong>
-            </button>
-          );
+    <section className="botanical2-category-panel" aria-label="Menu categories">
+      <h2 className="botanical2-category-title">Explore Our Menu</h2>
+      <div className="botanical2-categories">
+        {categories.map((category) => {
+          const Icon = amberCategoryIcon(category.name);
+          return <button key={category.id} type="button" className="botanical2-category" aria-pressed={selectedCategory === String(category.id)} onClick={() => onSelect(String(category.id))} title={category.name}>
+            <Icon size={31} strokeWidth={1.6} aria-hidden="true" />
+            <span>{category.name}</span>
+          </button>;
         })}
       </div>
     </section>
@@ -242,13 +196,26 @@ function orderExploreMenuCategories(categories) {
   return [...primary, ...unavailable];
 }
 
-function VariantMenuCard({ unit, cart }) {
-  const [selectedId, setSelectedId] = useState(null);
-  const item = unit.variants.find(v => String(v.id) === selectedId) || unit.variants.find(v => v.availability === "AVAILABLE") || unit.variants[0];
-  return <MenuCard item={item} cart={cart} variantGroup={unit} onVariantChange={setSelectedId} />;
+const nextAvailabilityFormatter = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", day: "numeric", month: "short",
+  hour: "numeric", minute: "2-digit", hour12: true,
+});
+
+function nextAvailabilityLabel(item, menuStale, now = Date.now()) {
+  if (menuStale || item.availability !== "TEMP_UNAVAILABLE" || !item.next_available_at) return "";
+  const next = Date.parse(item.next_available_at);
+  if (!Number.isFinite(next) || next <= now) return "";
+  return `Available from ${nextAvailabilityFormatter.format(next)}`;
 }
 
-function MenuCard({ item, cart, variantGroup, onVariantChange }) {
+function VariantMenuCard({ unit, cart, menuStale }) {
+  const [selectedId, setSelectedId] = useState(null);
+  const item = unit.variants.find(v => String(v.id) === selectedId) || unit.variants.find(v => v.availability === "AVAILABLE") || unit.variants[0];
+  return <MenuCard item={item} cart={cart} variantGroup={unit} onVariantChange={setSelectedId} menuStale={menuStale} />;
+}
+
+function MenuCard({ item, cart, variantGroup, onVariantChange, menuStale }) {
+  const nextAvailability = nextAvailabilityLabel(item, menuStale);
   const pricing = item.pricing;
 
   const quantity = cart?.getQuantity(item.id) || 0;
@@ -381,6 +348,11 @@ function MenuCard({ item, cart, variantGroup, onVariantChange }) {
               </del>
             )}
           </div>
+          {nextAvailability && (
+            <span style={{ color: "#92400e", fontSize: "11px", fontWeight: 600, lineHeight: 1.4 }}>
+              {nextAvailability}
+            </span>
+          )}
         </div>
 
         {cart && <div className="takeaway-cart-controls">
@@ -562,6 +534,62 @@ function CartPanel({
   } = cartPricing;
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  const [cartConfirmation, setCartConfirmation] = useState(null);
+  const confirmationFocusRef = useCartDialogRef(null);
+  const confirmationScrollRef = useCartDialogRef(0);
+
+  function cartSnapshot() {
+    return JSON.stringify(cart.items.map(item => [String(item.id), item.quantity]).sort());
+  }
+
+  function requestCartConfirmation(action, item) {
+    if (order.pending || order.busy || cartConfirmation) return;
+    confirmationFocusRef.current = document.activeElement;
+    confirmationScrollRef.current = cartDialogRef.current?.scrollTop || 0;
+    setCartConfirmation({ action, id: item?.id, snapshot: cartSnapshot() });
+  }
+
+  function decreaseCartItem(item) {
+    if (order.pending || order.busy || cartConfirmation) return;
+    if (cart.itemCount === item.quantity && item.quantity === 1) requestCartConfirmation("decrease", item);
+    else cart.updateQuantity(item.id, -1);
+  }
+
+  function removeCartItem(item) {
+    if (order.pending || order.busy || cartConfirmation) return;
+    if (cart.itemCount === item.quantity) requestCartConfirmation("remove", item);
+    else cart.removeItem(item.id);
+  }
+
+  function clearRestaurantCart() {
+    if (cart.items.length) requestCartConfirmation("clear");
+  }
+
+  function dismissCartConfirmation(restoreFocus = true) {
+    setCartConfirmation(null);
+    requestAnimationFrame(() => {
+      const panel = cartDialogRef.current;
+      if (!panel) return;
+      const previous = confirmationFocusRef.current;
+      const target = restoreFocus && previous?.isConnected && !previous.disabled
+        ? previous : panel.querySelector(".cart-close-button");
+      if (restoreFocus) panel.scrollTop = confirmationScrollRef.current;
+      target?.focus({ preventScroll: true });
+    });
+  }
+
+  function applyCartConfirmation() {
+    if (!cartConfirmation || order.pending || order.busy || cartConfirmation.snapshot !== cartSnapshot()) {
+      dismissCartConfirmation();
+      return;
+    }
+    const { action, id } = cartConfirmation;
+    if (action === "clear") cart.clearCart();
+    else if (action === "decrease") cart.updateQuantity(id, -1);
+    else if (action === "remove") cart.removeItem(id);
+    dismissCartConfirmation(false);
+  }
   const submit = async (customer) => { if (await order.submit(customer, pricing)) onReceipt(); };
   const recover = async () => { if (await order.recover()) onReceipt(); };
   const retry = async () => { if (await order.retry()) onReceipt(); };
@@ -583,6 +611,17 @@ function CartPanel({
   const cartDialogRef = useCartDialogRef(null);
 
   useCartDialogEffect(() => {
+    if (!cartConfirmation) return;
+    const frame = requestAnimationFrame(() => {
+      const panel = cartDialogRef.current;
+      if (!panel) return;
+      panel.scrollTop = 0;
+      panel.querySelector(".cart-confirm-cancel")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cartConfirmation]);
+
+  useCartDialogEffect(() => {
     const panel = cartDialogRef.current;
 
     if (!panel) return;
@@ -590,7 +629,7 @@ function CartPanel({
     const frame = requestAnimationFrame(() => {
       panel.scrollTop = 0;
 
-      const target = checkoutOpen
+      const target = checkoutOpen && !showReceipt
         ? panel.querySelector(".checkout-back-button")
         : panel.querySelector(".cart-close-button");
 
@@ -600,7 +639,7 @@ function CartPanel({
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [checkoutOpen]);
+  }, [checkoutOpen, showReceipt]);
 
   const closeHandlerRef = useCartDialogRef(onClose);
 
@@ -630,7 +669,7 @@ function CartPanel({
         panel.querySelectorAll(focusableSelector)
       ).filter(
         (element) =>
-          element.getClientRects().length > 0
+          element.getClientRects().length > 0 && !element.closest("[inert]")
       );
 
     const backgroundElements = root
@@ -673,7 +712,9 @@ function CartPanel({
       if (event.key === "Escape") {
         event.preventDefault();
 
-        closeHandlerRef.current();
+        const cancelConfirmation = panel.querySelector(".cart-confirm-cancel");
+        if (cancelConfirmation) cancelConfirmation.click();
+        else closeHandlerRef.current();
 
         return;
       }
@@ -753,6 +794,7 @@ function CartPanel({
         const cartButton =
           document.querySelector(".cart-bar");
 
+        const trackerButton = document.querySelector(".floating-order-tracker");
         const fallbackButton =
           document.querySelector(
             ".takeaway-add-button:not([disabled])"
@@ -762,7 +804,7 @@ function CartPanel({
           previousFocus?.isConnected &&
           previousFocus !== document.body
             ? previousFocus
-            : cartButton || fallbackButton;
+            : (previousFocus?.classList.contains("floating-order-tracker") ? trackerButton : cartButton) || trackerButton || cartButton || fallbackButton;
 
         target?.focus({
           preventScroll: true,
@@ -779,7 +821,7 @@ function CartPanel({
         aria-label="Close cart"
         aria-hidden="true"
         tabIndex={-1}
-        onClick={onClose}
+        onClick={() => cartConfirmation ? dismissCartConfirmation() : onClose()}
       />
 
       <section
@@ -788,22 +830,41 @@ function CartPanel({
         role="dialog"
         aria-modal="true"
         aria-label={
-          checkoutOpen
+          showReceipt ? "My orders" : checkoutOpen
             ? "Takeaway checkout"
             : "Your shopping cart"
         }
         tabIndex={-1}
       >
+        {cartConfirmation && (
+          <div className="cart-confirm-shell">
+            <div className="cart-confirm-card" role="alertdialog" aria-modal="true"
+              aria-labelledby="cart-confirm-title" aria-describedby="cart-confirm-description">
+              <span className="cart-confirm-icon"><CartRemoveIcon size={25} aria-hidden="true" /></span>
+              <h3 id="cart-confirm-title">{cartConfirmation.action === "clear" ? "Clear your cart?" : "Remove the last item?"}</h3>
+              <p id="cart-confirm-description">{cartConfirmation.action === "clear"
+                ? `Remove all items from your ${restaurantName} cart?`
+                : `Remove the last item from your ${restaurantName} cart?`} Your other restaurant cart will stay unchanged.</p>
+              <div className="cart-confirm-actions">
+                <button type="button" className="cart-confirm-cancel" onClick={() => dismissCartConfirmation()}>Keep items</button>
+                <button type="button" className="cart-confirm-accept" disabled={Boolean(order.pending || order.busy)} onClick={applyCartConfirmation}>
+                  {cartConfirmation.action === "clear" ? "Clear cart" : "Remove item"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="cart-confirm-content" inert={Boolean(cartConfirmation)}>
         <div className="cart-panel-header">
           <div>
             <span className="cart-panel-kicker">
-              {checkoutOpen
+              {showReceipt ? "Takeaway updates" : checkoutOpen
                 ? "Almost there"
                 : "Your selection"}
             </span>
 
             <h3>
-              {checkoutOpen
+              {showReceipt ? "Order Tracker" : checkoutOpen
                 ? "Checkout"
                 : `Your Cart (${cart.itemCount + otherCart.itemCount})`}
             </h3>
@@ -831,8 +892,8 @@ function CartPanel({
           {order.canRetry && <button type="button" disabled={order.busy} onClick={retry}>Retry same request</button>}
           {order.error && <p>{order.error}</p>}
         </div>}
-        {showReceipt && order.receipt ? (
-          <OrderReceipt key={order.receipt.tracking_token} receipt={order.receipt} />
+        {showReceipt ? (
+          <OrderReceipt receipts={order.receipts} onUpdate={order.updateTracking} storageFailed={order.trackingStorageFailed} onContinue={onClose} />
         ) : checkoutOpen ? (
           <CheckoutForm
             restaurantName={restaurantName}
@@ -946,9 +1007,7 @@ function CartPanel({
                       className="cart-remove-button"
                       aria-label={`Remove ${item.name}`}
                       disabled={Boolean(order.pending)}
-                      onClick={() =>
-                        cart.removeItem(item.id)
-                      }
+                      onClick={() => removeCartItem(item)}
                     >
                       <CartRemoveIcon size={17} />
                     </button>
@@ -960,12 +1019,7 @@ function CartPanel({
                         type="button"
                         aria-label={`Decrease ${item.name}`}
                         disabled={Boolean(order.pending)}
-                        onClick={() =>
-                          cart.updateQuantity(
-                            item.id,
-                            -1
-                          )
-                        }
+                        onClick={() => decreaseCartItem(item)}
                       >
                         -
                       </button>
@@ -1168,21 +1222,14 @@ function CartPanel({
                 type="button"
                 className="cart-clear-button"
                 disabled={Boolean(order.pending)}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Remove all items from your cart?"
-                    )
-                  ) {
-                    cart.clearCart();
-                  }
-                }}
+                onClick={clearRestaurantCart}
               >
                 Clear Cart
               </button>
             </div>
           </>
         )}
+        </div>
       </section>
     </>
   );
@@ -1352,6 +1399,7 @@ function App({ restaurantSlug = "amirtham" }) {
   );
 
   const order = useOrderSubmission(restaurantSlug, cart, cartPricing.refreshPricing, refresh);
+  const activeOrderCount = order.receipts.filter(receipt => !isFinishedOrder(receipt)).length;
 
   const visibleCategories = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -1424,8 +1472,6 @@ function App({ restaurantSlug = "amirtham" }) {
     const previewRestaurant = { slug: restaurantSlug, name: restaurantSlug === "meridian" ? "Meridian" : "Amirtham" };
     return (
       <>
-        <Header restaurant={previewRestaurant} />
-        {null}
         <main data-restaurant={restaurantSlug}>
           <Hero restaurant={previewRestaurant} />
           <div className="page-state" id="menu" role="status" aria-live="polite">
@@ -1462,7 +1508,6 @@ function App({ restaurantSlug = "amirtham" }) {
 
   return (
     <>
-      <Header restaurant={restaurant} />
 
       {refreshError && (
         <div
@@ -1486,25 +1531,23 @@ function App({ restaurantSlug = "amirtham" }) {
       
 
       <main data-restaurant={restaurantSlug}>
-        <Hero restaurant={restaurant} />
+        <Hero restaurant={restaurant}>
+          {categories.length > 0 && (
+            <CategoryStrip categories={categories} amirtham={restaurantSlug === "amirtham"} selectedCategory={selectedCategory}
+              onSelect={(id) => {
+                setActiveGroup(null);
+                setActiveCategory(id);
+                document.getElementById("menu")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+              }} />
+          )}
+        </Hero>
 
-        {(order.pending || order.receipt) && <div className="customer-sync-warning" role="status">
-          <span>{order.pending ? "Previous order requires verification." : `Last order: ${order.receipt.order_code}`}</span>
-          <button type="button" onClick={() => { setShowReceipt(!order.pending); setShowCart(true); }}>{order.pending ? "Check previous order" : "Track order"}</button>
+        {order.pending && <div className="customer-sync-warning" role="status">
+          <span>Previous order requires verification.</span>
+          <button type="button" onClick={() => { setShowReceipt(false); setShowCart(true); }}>Check previous order</button>
         </div>}
 
-        {categories.length > 0 && (
-          <CategoryStrip
-            categories={categories}
-            onSelect={(id) => {
-              setActiveGroup(null);
-              setActiveCategory(id);
-              document.getElementById("menu")?.scrollIntoView({
-                behavior: "smooth",
-              });
-            }}
-          />
-        )}
+
 
         <section className="menu-section" id="menu">
           <div className="section-heading">
@@ -1681,9 +1724,9 @@ function App({ restaurantSlug = "amirtham" }) {
                   {category.items?.length ? (
                     <div className="menu-grid">
                       {category.items.map((item) => item.variants ? (
-                        <VariantMenuCard key={item.id} unit={item} cart={orderingEnabled && !order.pending ? cart : null} />
+                        <VariantMenuCard key={item.id} unit={item} cart={orderingEnabled && !order.pending ? cart : null} menuStale={Boolean(refreshError)} />
                       ) : (
-                        <MenuCard key={item.id} item={item} cart={orderingEnabled && !order.pending ? cart : null} />
+                        <MenuCard key={item.id} item={item} cart={orderingEnabled && !order.pending ? cart : null} menuStale={Boolean(refreshError)} />
                       ))}
                     </div>
                   ) : (
@@ -1709,6 +1752,16 @@ function App({ restaurantSlug = "amirtham" }) {
 
       <Footer restaurant={restaurant} />
 
+      {orderingEnabled && !showCart && order.receipts.length > 0 && (
+        <button type="button" className={`floating-order-tracker${cart.itemCount + otherCart.itemCount > 0 ? " above-cart" : ""}`}
+          aria-label={`Track orders (${activeOrderCount} active)`}
+          onClick={() => { setShowReceipt(true); setShowCart(true); }}>
+          <span className="floating-tracker-icon"><Headset size={24} aria-hidden="true" />
+            <span className="floating-tracker-count" aria-hidden="true">{activeOrderCount}</span>
+          </span>
+          <span className="floating-tracker-label">Track orders</span>
+        </button>
+      )}
       {orderingEnabled && !showCart && (
         <CartBar
           cart={cart}

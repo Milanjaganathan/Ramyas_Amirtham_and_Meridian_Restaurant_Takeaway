@@ -2901,3 +2901,83 @@ body:has(.ramyas-brand-nav) .dining-hero .primary-button:focus-visible { outline
   .ramyas-restaurant-footer .footer-detail a { font-size: 13px; }
   .ramyas-restaurant-footer .footer-bottom { font-size: 12px; padding: 14px 20px; }
 }
+
+/* Task11C: scoped customer order tracker, shared by both restaurant themes. */
+.tracking-orders {display:grid;gap:14px;}
+.tracking-summary {border-radius:16px;padding:18px;background:#183d32;color:#fff;}
+.tracking-summary h2,.tracking-summary p {margin:0;color:inherit;}
+.tracking-summary p {margin-top:6px;font-size:.88rem;}
+.tracking-order-card {border:1px solid #d8e2d9;border-radius:16px;padding:16px;background:#fff;color:#18372c;box-shadow:0 4px 16px #18372c0b;min-width:0;}
+.tracking-order-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.tracking-order-heading h3 {margin:3px 0 0;overflow-wrap:anywhere;}
+.tracking-order-heading small,.tracking-order-time {font-size:.8rem;color:#526259;}
+.tracking-order-amount {font-weight:700;white-space:nowrap;}
+.tracking-order-status {font-weight:700;color:#164b36;margin:12px 0 6px;}
+.tracking-orders .customer-order-progress {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0;}
+.tracking-orders .customer-order-progress li {flex-direction:column;text-align:center;justify-content:flex-start;gap:6px;padding:8px 2px;font-size:.68rem;overflow-wrap:anywhere;}
+.tracking-orders .customer-order-progress li > span {width:26px;height:26px;}
+.tracking-entry {margin-top:8px;}
+
+/* Amirtham approved artwork only. No Meridian/admin or food grid column overrides. */
+body:has(.site-header[data-restaurant="amirtham"]) {
+  --customer-primary:#3e5311; --customer-primary-dark:#293b0a;
+  --customer-soft:#eee9cf; --customer-text:#28361a;
+  --foodee-blue:#3e5311; --foodee-blue-dark:#293b0a; --foodee-lime:#f5d56c;
+  --foodee-accent:#f9e8af; --foodee-ink:#28361a; --foodee-muted:#655b45;
+  --foodee-bg:#faf1df; --foodee-soft:#eee9cf; --foodee-border:#e5d8b5;
+  background:#faf1df; color:#28361a;
+}
+body:has(.site-header[data-restaurant="amirtham"]) .site-header {background:#fff5e3;border-color:#e7d4a6;}
+body:has(.site-header[data-restaurant="amirtham"]) .brand-logo {width:clamp(90px,17vw,180px);}
+body:has(.site-header[data-restaurant="amirtham"]) .ramyas-brand-links {background:#efe6c7;}
+body:has(.site-header[data-restaurant="amirtham"]) .ramyas-brand-links a[aria-current="page"] {background:#3e5311;color:#fff;}
+main[data-restaurant="amirtham"] .menu-section .section-heading h2,main[data-restaurant="amirtham"] .category-heading h3 {color:#293b0a;font-family:Georgia,serif;}
+main[data-restaurant="amirtham"] .menu-card {background:#fffaf0;border-color:#ead9ae;}
+main[data-restaurant="amirtham"] .menu-card.is-unavailable {background:#f2ead9;}
+main[data-restaurant="amirtham"] .food-price strong {color:#3e5311;}
+main[data-restaurant="amirtham"] .takeaway-add-button:not(:disabled) {background:#3e5311;color:#fff;border-color:#3e5311;}
+body:has(.site-header[data-restaurant="amirtham"]) .cart-panel,body:has(.site-header[data-restaurant="amirtham"]) .cart-panel-header {background:#fffaf0;}
+body:has(.site-header[data-restaurant="amirtham"]) .cart-bar,body:has(.site-header[data-restaurant="amirtham"]) .tracking-summary {background:#293b0a;}
+body:has(.site-header[data-restaurant="amirtham"]) .site-footer {background:#293b0a;border-color:#293b0a;}
+body:has(.site-header[data-restaurant="amirtham"]) .footer-bottom {background:#1e2c06;}
+
+
+/* Task11H: customer floating tracker and in-cart confirmation, shared across restaurant themes. */
+.floating-order-tracker {
+  position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 1099; display: flex; align-items: center; gap: 10px; min-height: 52px;
+  padding: 11px 17px; border: 1px solid #e8c98b; border-radius: 30px;
+  background: var(--customer-primary-dark, #26341b); color: #fff9ed; font: inherit;
+  font-size: 13px; font-weight: 650; box-shadow: 0 6px 22px #0003; cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.floating-order-tracker.above-cart { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 88px); }
+.floating-tracker-icon { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+.floating-tracker-count { position: absolute; top: -8px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 12px; background: #f1d38a; color: #302114; display: grid; place-items: center; font-size: 10px; line-height: 1; font-weight: 750; }
+.floating-tracker-label { white-space: nowrap; }
+.floating-order-tracker:focus-visible { outline: 3px solid #e8c98b; outline-offset: 3px; }
+.floating-order-tracker:active { transform: scale(.96); }
+@media (hover: hover) { .floating-order-tracker:hover { transform: translateY(-3px); box-shadow: 0 9px 25px #0004; } }
+body:has(.meridian-amber) .floating-order-tracker { background: #492617; }
+body:has(.amirtham-botanical) .floating-order-tracker { background: #1d2c1c; }
+.cart-confirm-content { display: contents; }
+.cart-confirm-content[inert] { opacity: 1; }
+.cart-confirm-shell { position: sticky; top: 0; z-index: 5; flex: 0 0 auto; padding: 18px; background: #fbf6eb; border-bottom: 1px solid #d9cbb2; }
+.cart-confirm-card { border: 1px solid #d9cbb2; border-radius: 16px; padding: 24px 18px 18px; background: #fffdf8; color: #352a20; text-align: center; box-shadow: 0 8px 25px #38261612; animation: cartConfirmReveal .24s ease-out both; }
+.cart-confirm-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; background: #f8e8dc; color: #9a492c; }
+.cart-confirm-card h3 { font: 600 24px/1.15 Georgia, serif; margin: 0 0 8px; }
+.cart-confirm-card p { font-size: 13px; line-height: 1.55; margin: 0 0 18px; color: #625447; }
+.cart-confirm-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.cart-confirm-actions button { min-height: 44px; padding: 9px 10px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: transform .15s ease; }
+.cart-confirm-actions button:active { transform: scale(.97); }
+.cart-confirm-cancel { border: 1px solid #aeb7a0; background: #fffdf8; color: #26341b; }
+.cart-confirm-accept { border: 1px solid transparent; background: #9b422c; color: #fff; }
+.cart-confirm-accept:disabled { opacity: .5; cursor: not-allowed; }
+@keyframes cartConfirmReveal { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) {
+  .floating-order-tracker { right: max(12px,env(safe-area-inset-right)); min-height: 48px; padding: 11px 14px; }
+  .floating-order-tracker.above-cart { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 78px); }
+  .cart-confirm-shell { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cart-confirm-card { animation: none; } .floating-order-tracker, .cart-confirm-actions button { transition: none; } }

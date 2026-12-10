@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 async function post(url, body) {
   const controller = new AbortController();
@@ -26,14 +26,58 @@ function read(key) {
   try { return JSON.parse(sessionStorage.getItem(key) || "null"); } catch { return null; }
 }
 
+const TRACKING_KEY = "ramyas_session_orders_v2";
+const RESTAURANTS = ["amirtham", "meridian"];
+const TERMINAL = new Set(["COLLECTED", "REJECTED", "CANCELLED", "NO_SHOW"]);
+export const isFinishedOrder = order => TERMINAL.has(order.status);
+
+// Keep only non-contact fields already returned by the credential-protected API.
+function trackingSummary(data) {
+  if (!RESTAURANTS.includes(data?.restaurant_slug) || !validReceipt(data, data.restaurant_slug)) return null;
+  const {restaurant_slug, order_code, tracking_token, status, payment_status, total, ready_by, prep_minutes, created_at} = data;
+  return {restaurant_slug, order_code, tracking_token, status, payment_status, total, ready_by, prep_minutes, created_at};
+}
+export function mergeTrackingOrders(previous, incoming) {
+  const byToken = new Map();
+  for (const candidate of [...previous, ...incoming]) {
+    const order = trackingSummary(candidate);
+    if (!order) continue;
+    const old = byToken.get(order.tracking_token);
+    if (old && (old.restaurant_slug !== order.restaurant_slug || old.order_code !== order.order_code)) continue;
+    byToken.set(order.tracking_token, {...order, created_at: order.created_at || old?.created_at});
+  }
+  // Unknown legacy timestamps are not invented. Stable order for ties.
+  return [...byToken.values()].sort((a,b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+}
+export function readTrackingOrders() {
+  const stored = read(TRACKING_KEY);
+  const legacy = RESTAURANTS.map(slug => read(`${slug}_last_order_v1`)).filter(Boolean);
+  return mergeTrackingOrders(legacy, Array.isArray(stored) ? stored : []);
+}
+function saveTrackingOrders(orders) {
+  try {
+    sessionStorage.setItem(TRACKING_KEY, JSON.stringify(orders));
+    // Remove legacy only after the new list was persisted successfully.
+    RESTAURANTS.forEach(slug => sessionStorage.removeItem(`${slug}_last_order_v1`));
+    return true;
+  } catch { return false; }
+}
+
 export default function useOrderSubmission(slug, cart, refreshPricing, refreshMenu) {
   const pendingKey = `${slug}_pending_order_v1`;
-  const receiptKey = `${slug}_last_order_v1`;
   const [pending, setPending] = useState(() => {
     const value = read(pendingKey);
     return value && /^[0-9a-f-]{36}$/i.test(value.key || "") && /^[0-9a-f]{64}$/.test(value.digest || "") ? value : null;
   });
-  const [receipt, setReceipt] = useState(() => read(receiptKey));
+  const [receipts, setReceipts] = useState(readTrackingOrders);
+  const receiptsRef = useRef(receipts);
+  const [trackingStorageFailed, setTrackingStorageFailed] = useState(false);
+  const updateTracking = useCallback((data) => {
+    const next = mergeTrackingOrders(receiptsRef.current, [data]);
+    receiptsRef.current = next;
+    setReceipts(next);
+    setTrackingStorageFailed(!saveTrackingOrders(next));
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const busyRef = useRef(false);
@@ -42,10 +86,9 @@ export default function useOrderSubmission(slug, cart, refreshPricing, refreshMe
   function finish(data) {
     // Store only a random tracking credential and non-contact order summary.
     try {
-      sessionStorage.setItem(receiptKey, JSON.stringify(data));
       sessionStorage.removeItem(pendingKey);
     } catch { /* Receipt remains accessible in memory. */ }
-    setReceipt(data);
+    updateTracking(data);
     setPending(null);
     retryRef.current = null;
     cart.clearCart();
@@ -108,5 +151,5 @@ export default function useOrderSubmission(slug, cart, refreshPricing, refreshMe
     finally { busyRef.current = false; setBusy(false); }
     return null;
   }
-  return {pending, receipt: validReceipt(receipt, slug) ? receipt : null, busy, error, submit, retry, recover, canRetry: Boolean(retryRef.current)};
+  return {pending, receipts, updateTracking, trackingStorageFailed, busy, error, submit, retry, recover, canRetry: Boolean(retryRef.current)};
 }

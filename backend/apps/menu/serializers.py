@@ -1,10 +1,13 @@
 
+from datetime import datetime, timedelta
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.menu.models import MenuCategory, MenuItem
 from apps.restaurants.models import Restaurant
 from apps.menu.website_pricing import resolve_website_price
-from apps.menu.availability import is_session_active
+from apps.menu.availability import RESTAURANT_TIMEZONE, is_session_active
 
 
 class MenuCategorySerializer(serializers.ModelSerializer):
@@ -272,6 +275,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
 class PublicMenuItemSerializer(serializers.ModelSerializer):
     pricing = serializers.SerializerMethodField()
     availability = serializers.SerializerMethodField()
+    next_available_at = serializers.SerializerMethodField()
 
     def get_availability(self, obj):
         if obj.availability != "AVAILABLE":
@@ -284,6 +288,25 @@ class PublicMenuItemSerializer(serializers.ModelSerializer):
         ):
             return "TEMP_UNAVAILABLE"
         return obj.availability
+
+    def get_next_available_at(self, obj):
+        # Only predict a reopening for an otherwise orderable, scheduled item.
+        restaurant = self.context.get("restaurant")
+        category = obj.category
+        if (obj.availability != "AVAILABLE" or restaurant is None
+                or not restaurant.accepting_orders or not category.is_active):
+            return None
+        start, end = category.available_from, category.available_to
+        if start is None or end is None or start == end:
+            return None
+        now = self.context.get("pricing_now") or timezone.now()
+        if is_session_active(category, now):
+            return None
+        local_now = timezone.localtime(now, RESTAURANT_TIMEZONE)
+        next_start = datetime.combine(local_now.date(), start, tzinfo=RESTAURANT_TIMEZONE)
+        if next_start <= local_now:
+            next_start += timedelta(days=1)
+        return next_start.isoformat()
 
     def get_pricing(self, obj):
         result = resolve_website_price(
@@ -320,6 +343,7 @@ class PublicMenuItemSerializer(serializers.ModelSerializer):
             "image",
             "is_veg",
             "availability",
+            "next_available_at",
             "is_popular",
             "offer_active",
             "offer_bogo",
