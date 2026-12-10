@@ -2981,3 +2981,10 @@ body:has(.amirtham-botanical) .floating-order-tracker { background: #1d2c1c; }
   .cart-confirm-shell { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cart-confirm-card { animation: none; } .floating-order-tracker, .cart-confirm-actions button { transition: none; } }
+
+/* Final V2.1: five food cards per wide desktop row; smaller layouts unchanged. */
+@media (min-width: 1200px) {
+  main:is([data-restaurant="amirtham"], [data-restaurant="meridian"]) .menu-section .menu-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
