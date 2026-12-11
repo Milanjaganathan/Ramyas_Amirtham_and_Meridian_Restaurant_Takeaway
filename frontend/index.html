@@ -28,6 +28,11 @@ html[data-ramyas-loading="meridian"] .ramyas-ring-loader:not([data-restaurant]) 
 @media(max-width:480px){.ramyas-ring-center{width:126px;height:126px}.ramyas-ring-wordmark{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.ramyas-ring-orbit{animation:none!important}}
 
+/* Keep the existing V2.5 ring until the mounted hero is decoded. */
+#root > .ramyas-hero-gate{position:fixed;inset:0;z-index:2147483000;visibility:visible;min-height:100vh;min-height:100svh}
+#root:has(> .ramyas-hero-gate) > :not(.ramyas-hero-gate){visibility:hidden!important;pointer-events:none!important}
+#root:has(> .ramyas-hero-gate) > :not(.ramyas-hero-gate) *{visibility:hidden!important}
+html:has(#root > .ramyas-hero-gate){overflow:hidden}
 </style>
 </head>
   <body>

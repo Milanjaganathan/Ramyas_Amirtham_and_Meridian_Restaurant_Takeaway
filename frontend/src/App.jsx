@@ -16,7 +16,7 @@ import CheckoutForm from "./features/cart/components/CheckoutForm";
 import OrderReceipt from "./features/cart/components/OrderReceipt";
 import useOrderSubmission, { isFinishedOrder } from "./features/cart/hooks/useOrderSubmission";
 
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Search,
@@ -1327,6 +1327,40 @@ function Footer({ restaurant }) {
   );
 }
 
+// Observe the actual responsive hero image, not a second download.
+function waitForHeroImage(image, onReady) {
+  let active = true;
+  let decoding = false;
+  let timer;
+  function cleanup() {
+    window.clearTimeout(timer);
+    image?.removeEventListener("load", loaded);
+    image?.removeEventListener("error", finish);
+  }
+  function finish() {
+    if (!active) return;
+    active = false;
+    cleanup();
+    onReady();
+  }
+  function loaded() {
+    if (!active || decoding) return;
+    decoding = true;
+    if (typeof image.decode === "function") {
+      try { image.decode().then(finish, finish); }
+      catch { finish(); }
+    } else finish();
+  }
+  if (!image) { finish(); return cleanup; }
+  // Fail open on a broken/very slow photo; never hold ordering indefinitely.
+  timer = window.setTimeout(finish, 8000);
+  image.addEventListener("load", loaded);
+  image.addEventListener("error", finish);
+  if (image.complete && image.naturalWidth > 0) loaded();
+  else if (image.complete && image.currentSrc) finish();
+  return () => { active = false; cleanup(); };
+}
+
 function App({ restaurantSlug = "amirtham" }) {
   const orderingEnabled = ["amirtham", "meridian"].includes(restaurantSlug);
   const {
@@ -1340,6 +1374,14 @@ function App({ restaurantSlug = "amirtham" }) {
   } = useRestaurant(restaurantSlug);
 
   const restaurant = liveRestaurant;
+  const heroGateRef = useCartDialogRef(null);
+  const [readyHeroSlug, setReadyHeroSlug] = useState(null);
+  const heroPending = orderingEnabled && !loading && !error && Boolean(restaurant) && readyHeroSlug !== restaurantSlug;
+  useLayoutEffect(() => {
+    if (!heroPending) return;
+    const image = heroGateRef.current?.querySelector("img.botanical2-photo, img.amber4-photo");
+    return waitForHeroImage(image, () => setReadyHeroSlug(restaurantSlug));
+  }, [heroPending, restaurantSlug]);
 
 
   const [activeCategory, setActiveCategory] = useState("all");
@@ -1495,6 +1537,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
   return (
     <>
+      {heroPending && (<div className="ramyas-ring-loader ramyas-hero-gate" data-restaurant={restaurantSlug} role="status" aria-label="Loading restaurant photograph"><div className="ramyas-ring-center" aria-hidden="true"><span className="ramyas-ring-orbit"></span><div className="ramyas-ring-wordmark"><span className="ramyas-ring-name-amirtham">Amirtham</span><span className="ramyas-ring-name-meridian">Meridian</span><span className="ramyas-ring-sub">Ramyas Hotels</span></div></div></div>)}
 
       {refreshError && (
         <div
@@ -1517,7 +1560,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
       
 
-      <main data-restaurant={restaurantSlug}>
+      <main ref={heroGateRef} data-restaurant={restaurantSlug}>
         <Hero restaurant={restaurant}>
           {categories.length > 0 && (
             <CategoryStrip categories={categories} amirtham={restaurantSlug === "amirtham"} selectedCategory={selectedCategory}
