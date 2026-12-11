@@ -36,7 +36,6 @@ import {
   Menu,
 
   AlertCircle,
-  LoaderCircle,
   Headset,
 } from "lucide-react";
 
@@ -1472,13 +1471,25 @@ function App({ restaurantSlug = "amirtham" }) {
     const previewRestaurant = { slug: restaurantSlug, name: restaurantSlug === "meridian" ? "Meridian" : "Amirtham" };
     return (
       <>
-        <main data-restaurant={restaurantSlug}>
+        <main key="restaurant-main" data-restaurant={restaurantSlug}>
           <Hero restaurant={previewRestaurant} />
-          <div className="page-state" id="menu" role="status" aria-live="polite">
-            <LoaderCircle className="loading-icon" size={38} />
-            <h2>Preparing something delicious...</h2>
-            <p>Loading the restaurant menu</p>
-          </div>
+          <section className="ramyas-menu-loading" id="menu" aria-busy="true" aria-label="Menu loading">
+            <div className="ramyas-menu-loading-heading" role="status">
+              <span className="ramyas-loading-kicker">FRESHLY PREPARED</span>
+              <h2>Preparing your menu</h2>
+              <p>Fetching today's dishes and availability...</p>
+            </div>
+            <div className="ramyas-menu-skeletons" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <div className="ramyas-menu-skeleton" key={index}>
+                  <span className="ramyas-skeleton-photo" />
+                  <span className="ramyas-skeleton-line" />
+                  <span className="ramyas-skeleton-line short" />
+                  <span className="ramyas-skeleton-action" />
+                </div>
+              ))}
+            </div>
+          </section>
         </main>
       </>
     );
@@ -1530,7 +1541,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
       
 
-      <main data-restaurant={restaurantSlug}>
+      <main key="restaurant-main" data-restaurant={restaurantSlug}>
         <Hero restaurant={restaurant}>
           {categories.length > 0 && (
             <CategoryStrip categories={categories} amirtham={restaurantSlug === "amirtham"} selectedCategory={selectedCategory}
