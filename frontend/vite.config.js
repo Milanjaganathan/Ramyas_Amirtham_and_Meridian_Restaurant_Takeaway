@@ -21,7 +21,7 @@ function ramyasHeroPreload() {
           desktop: asset(`${slug}-dining-hero`), mobile: asset(`${slug}-mobile-hero`),
         }]));
         return [{ tag: "script", attrs: { id: "ramyas-hero-preload" }, injectTo: "head-prepend",
-          children: `(()=>{const p=location.pathname.replace(/\\/+$/,'')||'/';if(p==='/admin'||p.startsWith('/admin/'))return;const slug=p==='/meridian'?'meridian':'amirtham';const h=${JSON.stringify(heroes)}[slug];document.documentElement.dataset.ramyasEntry=slug;const l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.setAttribute('fetchpriority','high');l.href=matchMedia('(max-width: 700px)').matches?h.mobile:h.desktop;document.documentElement.style.setProperty('--ramyas-entry-photo','url('+JSON.stringify(l.href)+')');document.head.appendChild(l);})()` }];
+          children: `(()=>{const p=location.pathname.replace(/\\/+$/,'')||'/';if(p==='/admin'||p.startsWith('/admin/'))return;const slug=p==='/meridian'?'meridian':'amirtham';const h=${JSON.stringify(heroes)}[slug];document.documentElement.dataset.ramyasLoading=slug;const l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.setAttribute('fetchpriority','high');l.href=matchMedia('(max-width: 700px)').matches?h.mobile:h.desktop;document.head.appendChild(l);})()` }];
       },
     },
   };

@@ -1468,31 +1468,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
 
   if (orderingEnabled && loading) {
-    const previewRestaurant = { slug: restaurantSlug, name: restaurantSlug === "meridian" ? "Meridian" : "Amirtham" };
-    return (
-      <>
-        <main key="restaurant-main" data-restaurant={restaurantSlug}>
-          <Hero restaurant={previewRestaurant} />
-          <section className="ramyas-menu-loading" id="menu" aria-busy="true" aria-label="Menu loading">
-            <div className="ramyas-menu-loading-heading" role="status">
-              <span className="ramyas-loading-kicker">FRESHLY PREPARED</span>
-              <h2>Preparing your menu</h2>
-              <p>Fetching today's dishes and availability...</p>
-            </div>
-            <div className="ramyas-menu-skeletons" aria-hidden="true">
-              {Array.from({ length: 5 }, (_, index) => (
-                <div className="ramyas-menu-skeleton" key={index}>
-                  <span className="ramyas-skeleton-photo" />
-                  <span className="ramyas-skeleton-line" />
-                  <span className="ramyas-skeleton-line short" />
-                  <span className="ramyas-skeleton-action" />
-                </div>
-              ))}
-            </div>
-          </section>
-        </main>
-      </>
-    );
+    return (<div className="ramyas-ring-loader" data-restaurant={restaurantSlug} role="status" aria-label="Loading restaurant menu"><div className="ramyas-ring-center" aria-hidden="true"><span className="ramyas-ring-orbit"></span><div className="ramyas-ring-wordmark"><span className="ramyas-ring-name-amirtham">Amirtham</span><span className="ramyas-ring-name-meridian">Meridian</span><span className="ramyas-ring-sub">Ramyas Hotels</span></div></div></div>);
   }
 
   if (orderingEnabled && (error || !restaurant)) {
@@ -1541,7 +1517,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
       
 
-      <main key="restaurant-main" data-restaurant={restaurantSlug}>
+      <main data-restaurant={restaurantSlug}>
         <Hero restaurant={restaurant}>
           {categories.length > 0 && (
             <CategoryStrip categories={categories} amirtham={restaurantSlug === "amirtham"} selectedCategory={selectedCategory}

@@ -11,52 +11,27 @@
       content="Explore the Amirtham vegetarian menu at Ramyas Hotel, Trichy. View food items, prices, special offers and availability."
     />
     <script id="ramyas-meridian-description">if (window.location.pathname.replace(/\/+$/, "") === "/meridian") { document.querySelector('meta[name="description"]').setAttribute("content", "Explore the Meridian multi-cuisine menu at Ramyas Hotel, Trichy. View vegetarian and non-vegetarian food items, prices, special offers and availability."); }</script>
-  <style id="ramyas-entry-critical">
-/* Photo-first entry: the static document and lazy-route fallback use the same preloaded WebP. */
-.ramyas-entry-shell{display:none;box-sizing:border-box;position:relative;min-height:100vh;min-height:100svh;overflow:hidden;background:var(--re-bg,#1d2c1c);color:#fff6e8;font:400 14px/1.5 Arial,sans-serif}
-html[data-ramyas-entry] .ramyas-entry-shell{display:block}
-html[data-ramyas-entry="amirtham"]{--re-bg:#1d2c1c;--re-accent:#dfc681;--re-height:620px;--re-shade:linear-gradient(90deg,rgba(20,27,13,.94) 0%,rgba(20,27,13,.78) 26%,rgba(20,27,13,.22) 61%,transparent 90%)}
-html[data-ramyas-entry="meridian"]{--re-bg:#32180f;--re-accent:#edb86c;--re-height:610px;--re-shade:linear-gradient(90deg,rgba(36,14,8,.96) 0%,rgba(36,14,8,.79) 26%,rgba(36,14,8,.18) 61%,transparent 90%)}
-html[data-ramyas-entry] body:has(.ramyas-entry-shell){margin:0;background:var(--re-bg)}
-.ramyas-entry-photo{position:absolute;inset:0 0 auto;height:var(--re-height);background-image:linear-gradient(0deg,var(--re-bg),transparent 55%),var(--re-shade),var(--ramyas-entry-photo,none);background-position:center;background-size:cover;pointer-events:none}
-.ramyas-entry-status{position:relative;display:grid;gap:10px;width:max-content;max-width:90%;margin:0;padding:clamp(180px,46vh,410px) 0 28px 5.1%;color:#fff6e8;letter-spacing:.08em;font-size:12px}
-.ramyas-entry-line{height:2px;width:100px;background:#ffffff30;overflow:hidden;border-radius:3px}
-.ramyas-entry-line::after{content:"";display:block;height:100%;width:38%;background:var(--re-accent,#dfc681);animation:ramyasEntryTravel 1.4s ease-in-out infinite;transform:translateX(-110%)}
-@keyframes ramyasEntryTravel{to{transform:translateX(370%)}}
-@media(max-width:700px){html[data-ramyas-entry="amirtham"]{--re-height:650px}html[data-ramyas-entry="meridian"]{--re-height:660px}}
-@media(max-width:480px){html[data-ramyas-entry="amirtham"]{--re-height:560px}html[data-ramyas-entry="meridian"]{--re-height:570px}html[data-ramyas-entry]{--re-shade:linear-gradient(90deg,#16120bd9,#16120b70)}}
-/* Matching fallback behind the actual picture, only on the originally requested restaurant. */
-html[data-ramyas-entry="amirtham"] .amirtham-botanical .botanical2-picture:has(img:not([data-hero-loaded="true"])),html[data-ramyas-entry="meridian"] .meridian-amber .amber4-picture:has(img:not([data-hero-loaded="true"])){background:var(--ramyas-entry-photo,none) center/cover no-repeat}
-/* Real content is rendered immediately; animate only opacity and transform, with no timer gate. */
-html[data-ramyas-entry] :is(.amirtham-botanical,.meridian-amber) .hospitality-header{animation:ramyasEntranceDown .55s cubic-bezier(.22,.61,.36,1) both}
-html[data-ramyas-entry] .hospitality-hero :is(.botanical2-content,.amber4-content)>*{animation:ramyasEntranceUp .72s cubic-bezier(.22,.61,.36,1) both;animation-delay:0s}
-html[data-ramyas-entry] .hospitality-hero :is(.botanical2-content,.amber4-content)>h1{animation-delay:.08s}
-html[data-ramyas-entry] .hospitality-hero :is(.botanical2-desc,.amber4-desc){animation-delay:.16s}
-html[data-ramyas-entry] .hospitality-hero :is(.botanical2-cta,.amber4-cta){animation-delay:.24s}
-html[data-ramyas-entry] .hospitality-hero :is(.botanical2-features,.amber4-features){animation-delay:.32s}
-@keyframes ramyasEntranceDown{from{opacity:.35;transform:translateY(-9px)}to{opacity:1;transform:none}}
-@keyframes ramyasEntranceUp{from{opacity:.22;transform:translateY(16px)}to{opacity:1;transform:none}}
-html[data-ramyas-entry] .hospitality-hero :is(.hospitality-header,.botanical2-content>*,.amber4-content>*):focus-within{animation:none!important;opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.ramyas-entry-line::after,html[data-ramyas-entry] .hospitality-hero :is(.hospitality-header,.botanical2-content>*,.amber4-content>*){animation:none!important;transform:none!important;opacity:1!important}}
-.ramyas-menu-loading{--rl-bg:#f0eee1;--rl-accent:#596b40;--rl-text:#26341b;--rl-card:#fff9ed;--rl-placeholder:#dedfce;box-sizing:border-box;background:var(--rl-bg);color:var(--rl-text);padding:28px 5.1% 36px;min-height:250px}
-main[data-restaurant="meridian"] .ramyas-menu-loading{--rl-bg:#27140e;--rl-accent:#edb86c;--rl-text:#fff6e8;--rl-card:#39231a;--rl-placeholder:#644737}
-.ramyas-menu-loading-heading h2{font:400 clamp(25px,3vw,32px)/1.2 Georgia,serif;margin:6px 0;color:inherit}
-.ramyas-menu-loading-heading p{font:400 13px/1.5 Arial,sans-serif;margin:0 0 18px;opacity:.82}
-.ramyas-menu-skeletons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-.ramyas-menu-skeleton{background:var(--rl-card);border:1px solid var(--rl-placeholder);border-radius:12px;overflow:hidden;padding:10px;min-width:0;display:grid;gap:10px}
-.ramyas-menu-skeleton>span{display:block;background:var(--rl-placeholder);border-radius:6px;animation:ramyasSkeletonPulse 1.6s ease-in-out infinite alternate}
-.ramyas-skeleton-photo{aspect-ratio:1.55;width:100%}.ramyas-skeleton-line{height:11px;width:82%}.ramyas-skeleton-line.short{width:48%}.ramyas-skeleton-action{height:28px;width:55%;margin-top:6px}
-@keyframes ramyasSkeletonPulse{from{opacity:.55}to{opacity:1}}
-@media(max-width:1199px){.ramyas-menu-skeletons{grid-template-columns:repeat(4,minmax(0,1fr))}.ramyas-menu-skeleton:nth-child(n+5){display:none}}
-@media(max-width:900px){.ramyas-menu-skeletons{grid-template-columns:repeat(3,minmax(0,1fr))}.ramyas-menu-skeleton:nth-child(n+4){display:none}}
-@media(max-width:600px){.ramyas-menu-skeletons{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ramyas-menu-skeleton:nth-child(n+3){display:none}.ramyas-menu-loading{padding:20px 5.1% 26px}}
-@media(prefers-reduced-motion:reduce){.ramyas-menu-skeleton>span{animation:none;transform:none;opacity:1}}
-.ramyas-loading-kicker{font:600 10px/1.4 Arial,sans-serif;letter-spacing:.2em;color:var(--rl-accent)}
+  <style id="ramyas-ring-critical">
+/* Scoped restaurant loading screen: no fixed dwell or animation library. */
+.ramyas-ring-loader{box-sizing:border-box;display:none;min-height:100vh;min-height:100svh;width:100%;align-items:center;justify-content:center;position:relative;overflow:hidden;color:#fff4d5;background:linear-gradient(115deg,#1d2c1c,#40543a);font-family:Georgia,serif}
+html[data-ramyas-loading] .ramyas-ring-loader,.ramyas-ring-loader[data-restaurant]{display:flex}
+html[data-ramyas-loading="meridian"] .ramyas-ring-loader:not([data-restaurant]),.ramyas-ring-loader[data-restaurant="meridian"]{background:linear-gradient(115deg,#32180f,#6a3c23);color:#f5d8a1}
+html[data-ramyas-loading] body:has(.ramyas-ring-loader){margin:0}
+.ramyas-ring-center{position:relative;display:grid;place-items:center;width:148px;height:148px;max-width:80vw;flex:none}
+.ramyas-ring-orbit{box-sizing:border-box;position:absolute;inset:0;border:1.5px solid transparent;border-top-color:currentColor;border-bottom-color:currentColor;border-radius:50%;animation:ramyasRingSpin .75s linear infinite;opacity:.9;pointer-events:none}
+.ramyas-ring-wordmark{position:relative;text-align:center;line-height:1.15;font-weight:400;font-size:23px;letter-spacing:.015em;white-space:nowrap}
+.ramyas-ring-sub{display:block;font:500 8px/1.4 Arial,sans-serif;letter-spacing:.22em;margin-top:7px;text-transform:uppercase}
+.ramyas-ring-name-meridian{display:none}
+html[data-ramyas-loading="meridian"] .ramyas-ring-loader:not([data-restaurant]) .ramyas-ring-name-amirtham,.ramyas-ring-loader[data-restaurant="meridian"] .ramyas-ring-name-amirtham{display:none}
+html[data-ramyas-loading="meridian"] .ramyas-ring-loader:not([data-restaurant]) .ramyas-ring-name-meridian,.ramyas-ring-loader[data-restaurant="meridian"] .ramyas-ring-name-meridian{display:inline}
+@keyframes ramyasRingSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(max-width:480px){.ramyas-ring-center{width:126px;height:126px}.ramyas-ring-wordmark{font-size:20px}}
+@media(prefers-reduced-motion:reduce){.ramyas-ring-orbit{animation:none!important}}
 
 </style>
 </head>
   <body>
-    <div id="root"><div class="ramyas-entry-shell" role="status" aria-live="polite"><div class="ramyas-entry-photo" aria-hidden="true"></div><div class="ramyas-entry-status">Preparing your menu<span class="ramyas-entry-line" aria-hidden="true"></span></div></div></div>
+    <div id="root"><div class="ramyas-ring-loader" role="status" aria-label="Loading restaurant menu"><div class="ramyas-ring-center" aria-hidden="true"><span class="ramyas-ring-orbit"></span><div class="ramyas-ring-wordmark"><span class="ramyas-ring-name-amirtham">Amirtham</span><span class="ramyas-ring-name-meridian">Meridian</span><span class="ramyas-ring-sub">Ramyas Hotels</span></div></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
