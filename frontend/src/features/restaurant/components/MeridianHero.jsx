@@ -50,7 +50,7 @@ export default function MeridianHero({ restaurant, header, promotion, children }
     <section id="home" className="hospitality-hero meridian-amber" data-hospitality="meridian" aria-label={`${restaurant.name} restaurant`}>
       <picture className="amber4-picture">
         <source media="(max-width: 700px)" srcSet={view.mobile} type="image/webp" />
-        <img className="amber4-photo" src={view.photo} width="902" height="380" alt="" fetchPriority="high" loading="eager" />
+        <img className="amber4-photo" onLoad={(event) => { event.currentTarget.dataset.heroLoaded = "true"; }} src={view.photo} width="902" height="380" alt="" fetchPriority="high" loading="eager" />
       </picture>
       <div className="amber4-shade" aria-hidden="true" />
       {header}

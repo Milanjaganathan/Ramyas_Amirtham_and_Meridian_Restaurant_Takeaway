@@ -2,7 +2,8 @@
 @reference "tailwindcss";
 .hospitality-hero.meridian-amber{--amber-accent:#edb86c;--amber-hero:#32180f;--amber-panel:#27140e;--amber-text:#fff6e8;display:block;min-height:0;position:relative;isolation:isolate;padding:24px 5.1% 0;background:var(--amber-hero);color:var(--amber-text);font-family:Inter,Arial,sans-serif;}
 .meridian-amber .amber4-picture{position:absolute;inset:0 0 auto;width:100%;height:610px;overflow:hidden;z-index:-3;}
-.meridian-amber .amber4-photo{width:100%;height:100%;object-fit:cover;object-position:center center;display:block;animation:amber4PhotoReveal 3s ease-out both;}
+.meridian-amber .amber4-photo[data-hero-loaded="true"]{animation:amber4PhotoReveal 9s linear both;}
+.meridian-amber .amber4-photo{width:100%;height:100%;object-fit:cover;object-position:center center;display:block;}
 .meridian-amber .amber4-shade{position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(36,14,8,.96) 0%,rgba(36,14,8,.79) 26%,rgba(36,14,8,.18) 61%,transparent 90%),linear-gradient(0deg,var(--amber-hero) 1%,var(--amber-hero) 19%,transparent 58%);pointer-events:none;}
 body:has(.ramyas-brand-nav) .hospitality-hero.meridian-amber .hospitality-header{height:auto;min-height:0;background:transparent;color:#fff7e7;border:0;box-shadow:none;position:relative;}
 body:has(.ramyas-brand-nav) .hospitality-hero.meridian-amber .header-inner{height:75px;min-height:75px;max-width:none;width:100%;padding:0 0 12px;gap:18px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);border-bottom:1px solid #ffffff60;}
@@ -33,7 +34,7 @@ body:has(.ramyas-brand-nav) .hospitality-hero.meridian-amber .veg-pill{font-size
 .meridian-amber .amber4-features li{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.35;max-width:145px;color:#fff7eb;}
 .meridian-amber .amber4-features svg{color:var(--amber-accent);width:26px;height:26px;flex-shrink:0;}
 .meridian-amber .amber4-features li+li{border-left:1px solid #fff4;padding-left:20px;}
-.meridian-amber .amber4-content>*{animation:amber4Appear .65s ease-out both;}.meridian-amber .amber4-content h1{animation-delay:.10s;}.meridian-amber .amber4-desc{animation-delay:.2s;}.meridian-amber .amber4-cta{animation-delay:.28s;}.meridian-amber .amber4-features{animation-delay:.36s;}
+.meridian-amber .amber4-content>*{animation:amber4Appear .4s ease-out both;}.meridian-amber .amber4-content h1{animation-delay:0s;}.meridian-amber .amber4-desc{animation-delay:.04s;}.meridian-amber .amber4-cta{animation-delay:.08s;}.meridian-amber .amber4-features{animation-delay:.12s;}
 .meridian-amber .amber4-category-panel{padding:19px 0 26px;position:relative;}
 .meridian-amber .amber4-category-title{display:flex;align-items:center;gap:15px;justify-content:center;font:500 32px/1.2 Georgia,serif;margin:0 0 17px;color:#fff6e8;text-align:center;}
 .meridian-amber .amber4-category-title::before,.meridian-amber .amber4-category-title::after{content:"";width:45px;height:1px;background:var(--amber-accent);}
@@ -56,7 +57,7 @@ body:has(.meridian-amber) main[data-restaurant="meridian"] .customer-menu-search
 /* Preserve card contrast on dark page. */
 body:has(.meridian-amber) main[data-restaurant="meridian"] .menu-card{color:#392116;}
 @keyframes amber4PhotoReveal{from{transform:scale(1.035)}to{transform:scale(1)}}
-@keyframes amber4Appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes amber4Appear{from{opacity:1;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:900px){
  body:has(.ramyas-brand-nav) .hospitality-hero.meridian-amber .header-inner{grid-template-columns:minmax(0,1fr) auto;gap:8px;height:auto;min-height:0;padding:0 0 12px;}
  body:has(.ramyas-brand-nav) .hospitality-hero.meridian-amber .header-inner .brand{width:150px;}

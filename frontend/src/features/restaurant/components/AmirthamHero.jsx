@@ -9,7 +9,7 @@ export default function AmirthamHero({ restaurant, header, promotion, children }
     <section id="home" className="hospitality-hero amirtham-botanical" data-hospitality="amirtham" aria-label={`${restaurant.name} restaurant`}>
       <picture className="botanical2-picture">
         <source media="(max-width: 700px)" srcSet={mobile} type="image/webp" />
-        <img className="botanical2-photo" src={photo} width="902" height="380" alt="" fetchPriority="high" loading="eager" />
+        <img className="botanical2-photo" onLoad={(event) => { event.currentTarget.dataset.heroLoaded = "true"; }} src={photo} width="902" height="380" alt="" fetchPriority="high" loading="eager" />
       </picture>
       <div className="botanical2-shade" aria-hidden="true" />
       {header}
