@@ -21,7 +21,7 @@ export function menuVariantCards(items, groups) {
       id: `variant-${group.item_ids[0]}`,
       name: group.name,
       variants: members,
-      availability: members.some(i => i.availability === "AVAILABLE") ? "AVAILABLE" : members.some(i => i.availability === "SOLD_OUT") ? "SOLD_OUT" : "TEMP_UNAVAILABLE",
+      availability: members.some(i => i.availability === "AVAILABLE") ? "AVAILABLE" : "TEMP_UNAVAILABLE",
     };
     for (const item of members) membership.set(String(item.id), unit);
   }

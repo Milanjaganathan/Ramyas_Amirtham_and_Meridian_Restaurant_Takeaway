@@ -1,6 +1,4 @@
-import MenuVariantManagement from "./MenuVariantManagement";
-import MenuGroupManagement from "./MenuGroupManagement";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Plus,
   Pencil,
@@ -158,7 +156,7 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
     };
   }, [imagePreview]);
 
-  async function loadMenu() {
+  const loadMenu = useCallback(async () => {
     setLoading(true);
     setError("");
     setSuccess("");
@@ -188,11 +186,14 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [BASE_URL]);
 
   useEffect(() => {
-    loadMenu();
-  }, []);
+    const timer = window.setTimeout(() => {
+      loadMenu();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadMenu]);
 
   function showSuccess(message) {
     setSuccess(message);
@@ -326,7 +327,8 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
       category: item.category,
       price: item.price,
       is_veg: item.is_veg,
-      availability: item.availability,
+      availability:
+        item.availability === "AVAILABLE" ? "AVAILABLE" : "TEMP_UNAVAILABLE",
       is_popular: item.is_popular,
       is_active: item.is_active,
       offer_active: item.offer_active,
@@ -480,7 +482,6 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
     const allowedStatuses = [
       "AVAILABLE",
       "TEMP_UNAVAILABLE",
-      "SOLD_OUT",
     ];
 
     if (
@@ -564,9 +565,6 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
           {success}
         </div>
       )}
-
-      <MenuGroupManagement baseUrl={BASE_URL} categories={categories} apiRequest={apiRequest} />
-      <MenuVariantManagement key={BASE_URL} baseUrl={BASE_URL} items={items} apiRequest={apiRequest} />
 
       <section className="menu-category-panel">
         <div className="menu-panel-heading">
@@ -851,12 +849,12 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
                           : "unavailable"
                       }`}
                     >
-                      {{AVAILABLE:"Available", TEMP_UNAVAILABLE:"Unavailable", SOLD_OUT:"Sold Out"}[item.availability] || item.availability}
+                      {item.availability === "AVAILABLE" ? "Available" : "Unavailable"}
                     </span>
 
                     <select
                       className="menu-toggle-button"
-                      value={item.availability}
+                      value={item.availability === "AVAILABLE" ? "AVAILABLE" : "TEMP_UNAVAILABLE"}
                       aria-label={`Availability for ${item.name}`}
                       disabled={saving || loading}
                       onChange={(event) =>
@@ -867,7 +865,6 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
                       <option value="TEMP_UNAVAILABLE">
                         Unavailable
                       </option>
-                      <option value="SOLD_OUT">Sold Out</option>
                     </select>
                   </div>
 
@@ -1001,7 +998,6 @@ export default function MenuManagement({ restaurantSlug, restaurantName }) {
                     <option value="TEMP_UNAVAILABLE">
                       Unavailable
                     </option>
-                    <option value="SOLD_OUT">Sold Out</option>
                   </select>
                 </label>
               </div>

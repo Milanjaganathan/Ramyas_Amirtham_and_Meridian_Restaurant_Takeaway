@@ -110,7 +110,6 @@ class MenuItem(models.Model):
     AVAILABILITY_CHOICES = [
         ("AVAILABLE", "Available"),
         ("TEMP_UNAVAILABLE", "Temporarily Unavailable"),
-        ("SOLD_OUT", "Sold Out"),
     ]
 
     restaurant = models.ForeignKey(

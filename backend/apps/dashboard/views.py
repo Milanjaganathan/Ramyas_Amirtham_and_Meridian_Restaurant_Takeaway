@@ -9,9 +9,11 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.dashboard.models import StaffProfile
 from apps.dashboard.permissions import (
+    accessible_restaurant_roles,
     active_restaurant_profiles,
     IsAmirthamOwner,
 )
+from apps.restaurants.models import Restaurant
 from apps.dashboard.serializers import (
     AmirthamTokenObtainPairSerializer,
     AmirthamTokenRefreshSerializer,
@@ -50,7 +52,7 @@ class CmsLoginThrottle(CmsClientThrottle):
 
 class CmsRefreshThrottle(CmsClientThrottle):
     scope = "ramyas_cms_refresh"
-    rate = "30/min"
+    rate = "60/min"
 
 
 class AmirthamLoginView(TokenObtainPairView):
@@ -69,24 +71,38 @@ class AmirthamMeView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profiles = list(active_restaurant_profiles(request.user)
-            .select_related("restaurant").order_by("restaurant__slug"))
+        role_map = accessible_restaurant_roles(request.user)
 
-        if not profiles:
+        if not role_map:
             return Response(
                 {"detail": "No active restaurant access."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        restaurant_objects = {
+            r.slug: r
+            for r in Restaurant.objects.filter(
+                slug__in=list(role_map.keys()),
+                is_active=True,
+            ).order_by("slug")
+        }
+
         restaurants = [
             {
-                "slug": profile.restaurant.slug,
-                "name": profile.restaurant.name,
-                "role": profile.role,
-                "permissions": self.get_role_permissions(profile.role),
+                "slug": slug,
+                "name": restaurant_objects[slug].name,
+                "role": role,
+                "permissions": self.get_role_permissions(role),
             }
-            for profile in profiles
+            for slug, role in role_map.items()
+            if slug in restaurant_objects
         ]
+        if not restaurants:
+            return Response(
+                {"detail": "No active restaurant access."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         default = restaurants[0]
         response = Response({
             "username": request.user.username,
@@ -121,7 +137,7 @@ class AmirthamMeView(APIView):
             "STAFF": [
                 "view_dashboard",
                 "manage_orders",
-                "record_payment",
+                "view_reports",
             ],
         }
 

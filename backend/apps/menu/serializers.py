@@ -279,7 +279,7 @@ class PublicMenuItemSerializer(serializers.ModelSerializer):
 
     def get_availability(self, obj):
         if obj.availability != "AVAILABLE":
-            return obj.availability
+            return "TEMP_UNAVAILABLE"
         restaurant = self.context.get("restaurant")
         if (
             restaurant is None

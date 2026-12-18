@@ -2913,10 +2913,25 @@ body:has(.ramyas-brand-nav) .dining-hero .primary-button:focus-visible { outline
 .tracking-order-heading small,.tracking-order-time {font-size:.8rem;color:#526259;}
 .tracking-order-amount {font-weight:700;white-space:nowrap;}
 .tracking-order-status {font-weight:700;color:#164b36;margin:12px 0 6px;}
-.tracking-orders .customer-order-progress {grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0;}
-.tracking-orders .customer-order-progress li {flex-direction:column;text-align:center;justify-content:flex-start;gap:6px;padding:8px 2px;font-size:.68rem;overflow-wrap:anywhere;}
-.tracking-orders .customer-order-progress li > span {width:26px;height:26px;}
+.tracking-orders .customer-order-progress {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0;}
+.tracking-orders .customer-order-progress li {flex-direction:column;text-align:center;justify-content:flex-start;gap:6px;padding:8px 2px;font-size:.66rem;overflow-wrap:anywhere;}
+.tracking-orders .customer-order-progress li > span {width:24px;height:24px;}
 .tracking-entry {margin-top:8px;}
+.tracking-order-items {margin:12px 0;padding:10px 12px;border:1px solid #dce4d9;border-radius:12px;background:#f8faf6;display:grid;gap:8px;}
+.tracking-order-items-head {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.tracking-add-item-btn {display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid #164b36;border-radius:999px;background:#fff;color:#164b36;font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.tracking-order-item-row {display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:7px;border-top:1px dashed #dce4d9;font-size:13px;}
+.tracking-order-item-row > div:first-child {display:grid;gap:2px;}
+.tracking-order-item-row small {color:#526259;font-size:11px;}
+.tracking-item-controls {display:flex;align-items:center;gap:5px;}
+.tracking-item-controls button {min-width:28px;height:28px;padding:0 6px;border:1px solid #c9d6c6;border-radius:7px;background:#fff;color:#164b36;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+.tracking-item-controls button:disabled {opacity:.45;cursor:not-allowed;}
+.tracking-delete-item-btn {border-color:#efc0bc !important;background:#fff5f4 !important;color:#b91c1c !important;}
+.tracking-add-item-form {display:grid;gap:8px;padding-top:8px;border-top:1px solid #dce4d9;}
+.tracking-add-item-form select,.tracking-add-item-form input {min-height:38px;padding:6px 10px;border:1px solid #cbd7c8;border-radius:8px;background:#fff;font:inherit;font-size:13px;}
+.tracking-add-item-row {display:flex;gap:8px;}
+.tracking-add-item-row input {width:76px;}
+.tracking-add-item-row button {flex:1;min-height:38px;border:0;border-radius:8px;background:#164b36;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 
 /* Amirtham approved artwork only. No Meridian/admin or food grid column overrides. */
 body:has(.site-header[data-restaurant="amirtham"]) {

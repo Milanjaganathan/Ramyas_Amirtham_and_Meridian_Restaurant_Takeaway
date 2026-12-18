@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Utensils,
   ClipboardList,
@@ -9,11 +9,13 @@ import {
   Store,
   LoaderCircle,
   AlertCircle,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import MenuManagement from "./MenuManagement";
 import OffersPricing from "./OffersPricing";
 import OrderManagement from "./OrderManagement";
+import DailySettlementReport from "./DailySettlementReport";
 import {
   authenticatedFetch,
   saveAuthTokens,
@@ -24,7 +26,20 @@ import {
 import "./AdminApp.css";
 
 const navigation = [
-  {id:"orders", permission:"manage_orders", label:"Orders", description:"Receive and manage takeaway orders", icon:ClipboardList},
+  {
+    id: "orders",
+    permission: "manage_orders",
+    label: "Orders",
+    description: "Manage Amirtham & Meridian orders",
+    icon: ClipboardList,
+  },
+  {
+    id: "settlement",
+    permission: "view_reports",
+    label: "Daily Settlement",
+    description: "Daily settlement summary",
+    icon: FileSpreadsheet,
+  },
   {
     id: "menu",
     permission: "manage_menu",
@@ -84,7 +99,7 @@ function LoginPage({ onLogin }) {
         </div>
 
         <h1>Ramyas Takeaway Admin</h1>
-        <p>Sign in to manage your restaurant website</p>
+        <p>Sign in to manage Amirtham &amp; Meridian</p>
 
         <form onSubmit={handleSubmit}>
           {error && (
@@ -134,14 +149,34 @@ function LoginPage({ onLogin }) {
 
 function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [restaurantSlug, setRestaurantSlug] = useState(profile.restaurants[0].slug);
-  const restaurant = profile.restaurants.find((entry) => entry.slug === restaurantSlug)
-    || profile.restaurants[0];
-  const visibleNavigation = navigation.filter(
-    (item) => restaurant.permissions.includes(item.permission)
+  const [restaurantSlug, setRestaurantSlug] = useState(
+    profile.restaurants[0].slug
   );
-  const currentPage = visibleNavigation.find((item) => item.id === activePage)
-    || visibleNavigation[0];
+  const restaurant =
+    profile.restaurants.find((entry) => entry.slug === restaurantSlug) ||
+    profile.restaurants[0];
+
+  const allPermissions = new Set(
+    profile.restaurants.flatMap((entry) => entry.permissions || [])
+  );
+
+  const visibleNavigation = navigation.filter((item) => {
+    if (item.id === "orders") return allPermissions.has(item.permission);
+    if (item.id === "settlement") {
+      return (
+        allPermissions.has(item.permission) ||
+        allPermissions.has("manage_orders")
+      );
+    }
+    return restaurant.permissions.includes(item.permission);
+  });
+
+  const currentPage =
+    visibleNavigation.find((item) => item.id === activePage) ||
+    visibleNavigation[0];
+
+  const isUnifiedPage =
+    currentPage?.id === "orders" || currentPage?.id === "settlement";
 
   return (
     <div className="admin-layout">
@@ -160,8 +195,8 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             <Store size={24} />
           </div>
           <div>
-            <h2>{restaurant.name}</h2>
-            <span>Admin Panel</span>
+            <h2>Ramyas Hotels</h2>
+            <span>Amirtham &amp; Meridian Admin</span>
           </div>
           <button
             type="button"
@@ -173,30 +208,11 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
           </button>
         </div>
 
-        {profile.restaurants.length > 1 && (
-          <label className="admin-restaurant-picker">
-            Select restaurant
-            <select
-              value={restaurant.slug}
-              onChange={(event) => {
-                setRestaurantSlug(event.target.value);
-                setActivePage("menu");
-                setSidebarOpen(false);
-              }}
-            >
-              {profile.restaurants.map((entry) => (
-                <option key={entry.slug} value={entry.slug}>{entry.name}</option>
-              ))}
-            </select>
-          </label>
-        )}
-
         <div className="admin-sidebar-section-label">MANAGEMENT</div>
 
-        <nav className="admin-navigation">
+        <nav className="admin-navigation" aria-label="Admin navigation">
           {visibleNavigation.map((item) => {
             const Icon = item.icon;
-
             return (
               <button
                 type="button"
@@ -210,7 +226,10 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
                 }}
               >
                 <Icon size={19} />
-                <span className="admin-nav-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
+                <span className="admin-nav-copy">
+                  <strong>{item.label}</strong>
+                  <small>{item.description}</small>
+                </span>
               </button>
             );
           })}
@@ -249,20 +268,58 @@ function AdminLayout({ profile, activePage, setActivePage, onLogout }) {
             <Menu size={22} />
           </button>
 
-          <div>
-            <h1>
-              {currentPage?.label || "Dashboard"}
-            </h1>
-            <p>Managing: <strong>{restaurant.name}</strong> · {restaurant.role}</p>
+          <div className="admin-topbar-copy">
+            <h1>{currentPage?.label || "Orders"}</h1>
+            <p>
+              {isUnifiedPage ? (
+                <>
+                  Managing: <strong>Amirtham &amp; Meridian</strong> ·{" "}
+                  {restaurant.role}
+                </>
+              ) : (
+                <>
+                  Managing: <strong>{restaurant.name}</strong> · {restaurant.role}
+                </>
+              )}
+            </p>
           </div>
+
+          {!isUnifiedPage && profile.restaurants.length > 1 && (
+            <div className="admin-topbar-switcher">
+              {profile.restaurants.map((entry) => (
+                <button
+                  key={entry.slug}
+                  type="button"
+                  className={entry.slug === restaurant.slug ? "active" : ""}
+                  onClick={() => setRestaurantSlug(entry.slug)}
+                >
+                  {entry.name}
+                </button>
+              ))}
+            </div>
+          )}
         </header>
 
         <div className="admin-content">
-          <OrderManagement restaurantSlug={restaurant.slug} restaurants={profile.restaurants} active={currentPage?.id === "orders"} onOpen={() => setActivePage("orders")} onSwitch={setRestaurantSlug} />
-          {currentPage?.id === "menu" ? (
-            <MenuManagement key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+          <OrderManagement
+            restaurants={profile.restaurants}
+            isOrdersView={currentPage?.id === "orders"}
+            onOpenOrders={() => setActivePage("orders")}
+          />
+          {currentPage?.id === "settlement" ? (
+            <DailySettlementReport restaurants={profile.restaurants} />
+          ) : currentPage?.id === "menu" ? (
+            <MenuManagement
+              key={restaurant.slug}
+              restaurantSlug={restaurant.slug}
+              restaurantName={restaurant.name}
+            />
           ) : currentPage?.id === "offers" ? (
-            <OffersPricing key={restaurant.slug} restaurantSlug={restaurant.slug} restaurantName={restaurant.name} />
+            <OffersPricing
+              key={restaurant.slug}
+              restaurantSlug={restaurant.slug}
+              restaurantName={restaurant.name}
+            />
           ) : null}
         </div>
       </main>
@@ -274,17 +331,19 @@ export default function AdminApp() {
   const [tokens, setTokens] = useState(() => getAuthTokens());
   const [profile, setProfile] = useState(null);
   const [activePage, setActivePage] = useState("orders");
-  const [checking, setChecking] = useState(Boolean(getAuthTokens().access));
+  const [checking, setChecking] = useState(() =>
+    Boolean(getAuthTokens().access || getAuthTokens().refresh)
+  );
   const [profileError, setProfileError] = useState("");
   const [profileRetry, setProfileRetry] = useState(0);
 
-  function logout() {
+  const logout = useCallback(() => {
     clearAuthTokens();
     setTokens({ access: null, refresh: null });
     setProfile(null);
     setProfileError("");
     setChecking(false);
-  }
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -292,13 +351,13 @@ export default function AdminApp() {
     });
 
     return () => setUnauthorizedHandler(null);
-  }, []);
+  }, [logout]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function loadProfile() {
-      if (!tokens.access) {
+      if (!tokens.access && !tokens.refresh) {
         setChecking(false);
         return;
       }
@@ -310,27 +369,45 @@ export default function AdminApp() {
         const response = await authenticatedFetch("/api/cms/me/");
         const data = await response.json().catch(() => ({}));
 
+        if (response.status === 401 || response.status === 403) {
+          const authErr = new Error(
+            data.detail || "Session expired. Please log in again."
+          );
+          authErr.isAuthError = true;
+          throw authErr;
+        }
+
         if (!response.ok) {
           throw new Error(data.detail || "Unable to verify admin session.");
         }
 
-        if (!Array.isArray(data.restaurants) || !data.restaurants.length ||
-            data.restaurants.some((entry) =>
+        if (
+          !Array.isArray(data.restaurants) ||
+          !data.restaurants.length ||
+          data.restaurants.some(
+            (entry) =>
               !["amirtham", "meridian"].includes(entry.slug) ||
               typeof entry.name !== "string" ||
               !Array.isArray(entry.permissions)
-            )) {
+          )
+        ) {
           throw new Error("Invalid restaurant access response.");
         }
 
         if (!cancelled) {
           setProfile(data);
+          setTokens(getAuthTokens());
         }
       } catch (error) {
         if (!cancelled) {
-          setProfile(null);
-          setProfileError(error.message || "Session expired. Please log in again.");
-          if (error.code !== "REFRESH_THROTTLED") logout();
+          if (error.isAuthError) {
+            logout();
+          } else {
+            setProfile(null);
+            setProfileError(
+              error.message || "Unable to reach server. Click Retry."
+            );
+          }
         }
       } finally {
         if (!cancelled) {
@@ -344,11 +421,12 @@ export default function AdminApp() {
     return () => {
       cancelled = true;
     };
-  }, [tokens.access, profileRetry]);
+  }, [tokens.access, tokens.refresh, profileRetry, logout]);
 
   function handleLogin(newTokens) {
     setTokens(newTokens);
     setProfile(null);
+    setProfileError("");
     setChecking(true);
   }
 
@@ -361,17 +439,31 @@ export default function AdminApp() {
     );
   }
 
-  if (tokens.access && !profile && profileError) {
+  if ((tokens.access || tokens.refresh) && !profile && profileError) {
     return (
       <div className="admin-loading" role="status">
         <p>{profileError}</p>
-        <button type="button" onClick={() => setProfileRetry(value => value + 1)}>Retry session check</button>
-        <button type="button" onClick={logout}>Log out</button>
+        <div style={{ display: "flex", gap: "10px" }}>
+          <button
+            type="button"
+            className="menu-add-button"
+            onClick={() => setProfileRetry((value) => value + 1)}
+          >
+            Retry session check
+          </button>
+          <button
+            type="button"
+            className="menu-refresh-button"
+            onClick={logout}
+          >
+            Log out
+          </button>
+        </div>
       </div>
     );
   }
 
-  if (!tokens.access || !profile) {
+  if ((!tokens.access && !tokens.refresh) || !profile) {
     return (
       <LoginPage
         key={tokens.access || "logged-out"}

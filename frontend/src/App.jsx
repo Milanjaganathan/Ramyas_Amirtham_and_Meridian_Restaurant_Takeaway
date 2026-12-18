@@ -21,19 +21,12 @@ import {
   ArrowRight,
   Search,
   RefreshCw,
-  Mail,
 
   ChevronDown,
-  Clock,
   Leaf,
   MapPin,
 
-
-
   Utensils,
-
-  Phone,
-  Menu,
 
   AlertCircle,
   Headset,
@@ -178,7 +171,7 @@ function orderExploreMenuCategories(categories) {
     const ready = [];
     const deferred = [];
     for (const item of category.items) {
-      if (item.availability === "AVAILABLE" || item.availability === "SOLD_OUT") {
+      if (item.availability === "AVAILABLE") {
         ready.push(item);
       } else {
         deferred.push(item);
@@ -262,17 +255,12 @@ function MenuCard({ item, cart, variantGroup, onVariantChange, menuStale }) {
       label: "Temporarily unavailable",
       color: "#b45309",
     },
-
-    SOLD_OUT: {
-      label: "Sold out",
-      color: "#b91c1c",
-    },
   };
 
   const availability =
     availabilityMap[item.availability] || {
-      label: "Availability unknown",
-      color: "#64748b",
+      label: "Temporarily unavailable",
+      color: "#b45309",
     };
 
   return (
@@ -327,7 +315,7 @@ function MenuCard({ item, cart, variantGroup, onVariantChange, menuStale }) {
         {variantGroup && <label style={{display:"block",margin:"8px 0",fontSize:13}}>
           Choose variant
           <select aria-label={`Choose ${variantGroup.name} variant`} style={{display:"block",width:"100%",padding:8,marginTop:4}} value={String(item.id)} onChange={e=>onVariantChange(e.target.value)}>
-            {variantGroup.variants.map(v=><option key={v.id} value={String(v.id)}>{v.name} — {money(Number(v.pricing?.selling_price ?? v.price))} ({v.is_veg ? "Veg" : "Non-Veg"}{v.availability === "AVAILABLE" ? "" : v.availability === "SOLD_OUT" ? ", Sold out" : ", Unavailable"})</option>)}
+            {variantGroup.variants.map(v=><option key={v.id} value={String(v.id)}>{v.name} — {money(Number(v.pricing?.selling_price ?? v.price))} ({v.is_veg ? "Veg" : "Non-Veg"}{v.availability === "AVAILABLE" ? "" : ", Unavailable"})</option>)}
           </select>
         </label>}
         <p className="food-description">
@@ -1782,7 +1770,7 @@ function App({ restaurantSlug = "amirtham" }) {
 
       <Footer restaurant={restaurant} />
 
-      {orderingEnabled && !showCart && order.receipts.length > 0 && (
+      {orderingEnabled && !showCart && activeOrderCount > 0 && (
         <button type="button" className={`floating-order-tracker${cart.itemCount + otherCart.itemCount > 0 ? " above-cart" : ""}`}
           aria-label={`Track orders (${activeOrderCount} active)`}
           onClick={() => { setShowReceipt(true); setShowCart(true); }}>

@@ -16,7 +16,9 @@ class Order(models.Model):
         ACCEPTED = "ACCEPTED", "Accepted"
         PREPARING = "PREPARING", "Preparing"
         READY = "READY", "Ready for Collection"
-        COLLECTED = "COLLECTED", "Collected"
+        RECEIPT = "RECEIPT", "Receipt Generated"
+        DELIVERY = "DELIVERY", "Out for Delivery"
+        COLLECTED = "COLLECTED", "Delivered"
         REJECTED = "REJECTED", "Rejected"
         CANCELLED = "CANCELLED", "Cancelled"
         UNCONFIRMED = "UNCONFIRMED", "Unconfirmed"
@@ -141,6 +143,8 @@ class Order(models.Model):
     accepted_at = models.DateTimeField(null=True, blank=True)
     ready_by = models.DateTimeField(null=True, blank=True)
     ready_at = models.DateTimeField(null=True, blank=True)
+    receipt_at = models.DateTimeField(null=True, blank=True)
+    delivery_at = models.DateTimeField(null=True, blank=True)
     collected_at = models.DateTimeField(null=True, blank=True)
 
     rejection_reason = models.CharField(
