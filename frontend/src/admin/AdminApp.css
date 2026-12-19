@@ -1524,13 +1524,33 @@
 .zomato-inline-accept .zomato-cta-btn {
   flex: 1 1 180px;
 }
+.zomato-receipt-panel {
+  display: grid;
+  gap: 8px;
+}
+.zomato-receipt-summary-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed #8cb49a;
+  border-radius: 8px;
+  background: #f2f8ef;
+  font-size: 13px;
+  color: #164b36;
+}
 .zomato-receipt-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 .zomato-receipt-actions .zomato-cta-btn {
-  flex: 1 1 190px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 200px;
 }
 .zomato-secondary-btn {
   display: inline-flex;

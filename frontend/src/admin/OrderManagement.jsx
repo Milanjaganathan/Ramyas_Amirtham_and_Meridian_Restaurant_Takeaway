@@ -546,24 +546,35 @@ function HorizontalOrderCard({
           )}
 
           {stage === "receipt" && (
-            <div className="zomato-receipt-actions">
-              <button
-                type="button"
-                className="zomato-secondary-btn"
-                onClick={() => onPrint(order, "ORDER")}
-              >
-                <Printer size={15} /> Print Receipt
-              </button>
-              <button
-                type="button"
-                className="zomato-cta-btn delivery"
-                disabled={busy}
-                onClick={() =>
-                  onAction(order, { action: "DELIVERY" }, "delivery")
-                }
-              >
-                Proceed to Delivery → Delivery
-              </button>
+            <div className="zomato-receipt-panel">
+              <div className="zomato-receipt-summary-bar">
+                <span>Receipt #{order.order_code} · {order.restaurant_name}</span>
+                <strong>{money(order.total)}</strong>
+              </div>
+              <div className="zomato-receipt-actions">
+                <button
+                  type="button"
+                  className="zomato-cta-btn receipt"
+                  disabled={busy}
+                  onClick={() =>
+                    onPrint(order, "ORDER", () =>
+                      onAction(order, { action: "DELIVERY" }, "delivery")
+                    )
+                  }
+                >
+                  <Printer size={15} /> Print Receipt → Delivery
+                </button>
+                <button
+                  type="button"
+                  className="zomato-secondary-btn"
+                  disabled={busy}
+                  onClick={() =>
+                    onAction(order, { action: "DELIVERY" }, "delivery")
+                  }
+                >
+                  Skip Print → Delivery
+                </button>
+              </div>
             </div>
           )}
 
@@ -1006,16 +1017,22 @@ export default function OrderManagement({
     }
   }
 
-  function handlePrint(order, mode = "ORDER") {
+  function handlePrint(order, mode = "ORDER", onAfterPrint = null) {
     setPrintState({ order, mode });
     window.setTimeout(() => {
-      const cleanup = () => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("afterprint", finish);
         setPrintState({ order: null, mode: "ORDER" });
-        window.removeEventListener("afterprint", cleanup);
+        if (typeof onAfterPrint === "function") {
+          onAfterPrint();
+        }
       };
-      window.addEventListener("afterprint", cleanup);
+      window.addEventListener("afterprint", finish);
       window.print();
-      window.setTimeout(cleanup, 1000);
+      window.setTimeout(finish, 300);
     }, 60);
   }
 
